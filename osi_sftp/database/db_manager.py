@@ -331,6 +331,16 @@ class DatabaseManager:
             );
             """)
 
+            # 10. Shared Brute-Force Rate Limit State (Supports horizontal multi-node deployments)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS rate_limit_entries (
+                rate_key TEXT PRIMARY KEY,
+                failures_json TEXT NOT NULL DEFAULT '[]',
+                locked_until REAL NOT NULL DEFAULT 0.0,
+                updated_at REAL NOT NULL DEFAULT 0.0
+            );
+            """)
+
             # Performance Indexes
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_filemeta_tenant_path ON file_metadata(tenant_id, virtual_path);")
@@ -926,6 +936,34 @@ class DatabaseManager:
                 """, (limit,))
             return [dict(row) for row in cursor.fetchall()]
 
+    # --- Shared Rate Limiter Persistence ---
+    def get_rate_limit_entry(self, rate_key: str) -> Optional[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM rate_limit_entries WHERE rate_key = ?", (rate_key,))
+            row = cursor.fetchone()
+            return dict(row) if row else None
+
+    def upsert_rate_limit_entry(self, rate_key: str, failures: List[float], locked_until: float, now_ts: float):
+        payload = json.dumps(failures[-50:])
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO rate_limit_entries (rate_key, failures_json, locked_until, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(rate_key) DO UPDATE SET
+                    failures_json = excluded.failures_json,
+                    locked_until = excluded.locked_until,
+                    updated_at = excluded.updated_at
+            """, (rate_key, payload, float(locked_until), float(now_ts)))
+            conn.commit()
+
+    def delete_rate_limit_entry(self, rate_key: str):
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM rate_limit_entries WHERE rate_key = ?", (rate_key,))
+            conn.commit()
+
     # --- Database Backup & Disaster Recovery ---
     def backup_database(self, dest_path: str) -> str:
         """
@@ -952,7 +990,7 @@ class DatabaseManager:
             "org_groups", "org_group_members", "folder_permissions", "partner_channels",
             "automation_rules", "org_ssh_public_keys", "org_file_metadata",
             "org_workspaces", "org_api_keys", "org_inboxes", "scheduled_transfers",
-            "transfer_jobs", "share_links",
+            "transfer_jobs", "share_links", "rate_limit_entries",
         ]
         try:
             with self._get_connection() as pg_conn, dest_db._get_connection() as sq_conn:
