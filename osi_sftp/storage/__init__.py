@@ -6,6 +6,7 @@ Provides unified StorageBackend abstraction for Local Vault and S3/MinIO object 
 import os
 from .base import StorageBackend
 from .local import LocalVaultBackend
+from .sync import VaultStorageSync, resolve_vault_target, delete_vault_target
 
 
 def get_storage_backend(vault_root: str) -> StorageBackend:
@@ -25,4 +26,11 @@ def get_storage_backend(vault_root: str) -> StorageBackend:
     return LocalVaultBackend(vault_root=vault_root)
 
 
-__all__ = ["StorageBackend", "LocalVaultBackend", "get_storage_backend"]
+__all__ = [
+    "StorageBackend",
+    "LocalVaultBackend",
+    "VaultStorageSync",
+    "resolve_vault_target",
+    "delete_vault_target",
+    "get_storage_backend",
+]
