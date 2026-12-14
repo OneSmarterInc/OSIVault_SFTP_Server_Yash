@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSI Secure SFTP Vault — Vault Activated</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 Production UMD + Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root, body, body.theme-ice {
+      --bg-base: #f0f4f9;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.14) 0px, transparent 60%),
+                 radial-gradient(at 10% 85%, rgba(16, 185, 129, 0.10) 0px, transparent 45%),
+                 #f0f4f9;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --border-subtle: rgba(203, 213, 225, 0.8);
+      --accent-glow: rgba(16, 185, 129, 0.2);
+    }
+
+    body.theme-aurora {
+      --bg-base: #0c1527;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.32) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.28) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.25) 0px, transparent 55%),
+                 #0c1527;
+      --bg-card: rgba(18, 30, 58, 0.9);
+      --text-heading: #ffffff;
+      --text-body: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.2);
+      --accent-glow: rgba(16, 185, 129, 0.3);
+    }
+
+    body.theme-amethyst {
+      --bg-base: #140d28;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(217, 70, 239, 0.32) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.32) 0px, transparent 50%),
+                 #140d28;
+      --bg-card: rgba(36, 23, 68, 0.9);
+      --text-heading: #ffffff;
+      --text-body: #f1e8ff;
+      --text-muted: #c4b5fd;
+      --border-subtle: rgba(192, 132, 252, 0.24);
+      --accent-glow: rgba(217, 70, 239, 0.3);
+    }
+
+    body {
+      background: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .card-colorful {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(25px);
+      box-shadow: 0 20px 50px -15px var(--accent-glow);
+    }
+
+    .theme-heading { color: var(--text-heading); }
+    .theme-muted { color: var(--text-muted); }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-4 antialiased selection:bg-brand-500/30 selection:text-brand-200 relative overflow-x-hidden">
+
+  <div id="root" class="w-full flex items-center justify-center"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      sftp_host: {{ sftp_host|tojson }},
+      sftp_port: {{ sftp_port|tojson }},
+      username: {{ username|tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useEffect } = React;
+
+    function SuccessApp() {
+      const data = window.__INITIAL_DATA__ || {};
+
+      useEffect(() => {
+        const rawTheme = localStorage.getItem('osi_theme');
+        const savedTheme = (rawTheme === 'luminous' || rawTheme === 'ice') ? 'ice' : (rawTheme || 'ice');
+        document.body.classList.add('theme-' + savedTheme);
+      }, []);
+
+      return (
+        <>
+          <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+            <div className="absolute -top-40 -left-40 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-cyan-600/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+          </div>
+
+          <div className="relative z-10 w-full max-w-xl card-colorful rounded-3xl overflow-hidden shadow-2xl">
+            <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-indigo-500"></div>
+            <div className="p-5 sm:p-9 space-y-6">
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-[2px] mb-4 shadow-xl shadow-emerald-500/30">
+                <div className="w-full h-full bg-slate-950 rounded-[22px] flex items-center justify-center">
+                  <svg className="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7"/>
+                  </svg>
+                </div>
+              </div>
+              <h1 className="text-2xl font-black tracking-tight theme-heading">Vault Activated Successfully!</h1>
+              <p className="text-xs theme-muted mt-1">Your zero-trust encrypted SFTP storage is online and ready for transfers.</p>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-700/40 space-y-3">
+              <div className="text-[11px] font-black uppercase tracking-wider text-indigo-400 flex items-center justify-between">
+                <span>Connection Parameters</span>
+                <span className="text-emerald-400 font-mono">Port {data.sftp_port}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="min-w-0">
+                  <span className="text-[10px] theme-muted block font-bold uppercase">Host Address</span>
+                  <span className="font-mono text-slate-100 font-bold break-all">{data.sftp_host}</span>
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] theme-muted block font-bold uppercase">Username</span>
+                  <span className="font-mono text-emerald-400 font-bold break-all">{data.username}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] theme-muted block font-bold uppercase">Encryption</span>
+                  <span className="font-mono text-slate-300 font-semibold">AES-256-GCM AEAD</span>
+                </div>
+                <div>
+                  <span className="text-[10px] theme-muted block font-bold uppercase">Auth Protocol</span>
+                  <span className="font-mono text-slate-300 font-semibold">SSH Keys / Password+TOTP</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-xs space-y-1.5">
+              <div className="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
+                <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                </svg>
+                <span>FileZilla &amp; WinSCP Login Format</span>
+              </div>
+              <p className="theme-muted text-[11px]">
+                In your SFTP client's password prompt, enter your password followed immediately by your 6-digit Google Authenticator code:
+              </p>
+              <div className="p-2.5 rounded-xl bg-slate-950 font-mono text-cyan-400 text-xs border border-slate-800 select-all font-bold">
+                YourPassword:123456
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+              <a
+                href="/client/login"
+                className="w-full sm:w-1/2 py-3.5 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-brand-500/25 transition text-center"
+              >
+                Go to Client Web Explorer
+              </a>
+              <a
+                href="/login"
+                className="w-full sm:w-1/2 py-3.5 px-4 card-colorful theme-muted hover:theme-heading font-bold text-xs rounded-xl transition text-center border border-slate-700/40"
+              >
+                Super Admin Portal
+              </a>
+            </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<SuccessApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
