@@ -1505,11 +1505,17 @@ class OrgStore:
         created_jobs: List[Dict[str, Any]] = []
         with self.db._get_connection() as conn:
             c = conn.cursor()
-            c.execute("BEGIN IMMEDIATE;")
-            c.execute(
-                "SELECT * FROM scheduled_transfers WHERE is_active = 1 AND next_run_at <= ? ORDER BY next_run_at ASC",
-                (now_str,),
-            )
+            if self.db.is_postgres:
+                c.execute(
+                    "SELECT * FROM scheduled_transfers WHERE is_active = 1 AND next_run_at <= ? ORDER BY next_run_at ASC FOR UPDATE SKIP LOCKED",
+                    (now_str,),
+                )
+            else:
+                c.execute("BEGIN IMMEDIATE;")
+                c.execute(
+                    "SELECT * FROM scheduled_transfers WHERE is_active = 1 AND next_run_at <= ? ORDER BY next_run_at ASC",
+                    (now_str,),
+                )
             due_rows = [dict(r) for r in c.fetchall()]
             for sch in due_rows:
                 expr = (sch.get("schedule_expr") or "").strip()
@@ -1578,11 +1584,17 @@ class OrgStore:
         claimed: List[Dict[str, Any]] = []
         with self.db._get_connection() as conn:
             c = conn.cursor()
-            c.execute("BEGIN IMMEDIATE;")
-            c.execute(
-                "SELECT * FROM transfer_jobs WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT ?",
-                (int(limit),),
-            )
+            if self.db.is_postgres:
+                c.execute(
+                    "SELECT * FROM transfer_jobs WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT ? FOR UPDATE SKIP LOCKED",
+                    (int(limit),),
+                )
+            else:
+                c.execute("BEGIN IMMEDIATE;")
+                c.execute(
+                    "SELECT * FROM transfer_jobs WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT ?",
+                    (int(limit),),
+                )
             rows = [dict(r) for r in c.fetchall()]
             for r in rows:
                 c.execute(
