@@ -1,0 +1,37 @@
+[Unit]
+Description=OSI Secure SFTP Vault — Enterprise Carrier-Grade Zero-Trust Gateway
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=osi_vault
+Group=osi_vault
+WorkingDirectory=/opt/osi_sftp
+Environment="PYTHONUNBUFFERED=1"
+Environment="OSI_HOST=0.0.0.0"
+Environment="OSI_SFTP_PORT=2222"
+Environment="OSI_WEB_PORT=8081"
+Environment="OSI_STORAGE_DIR=/opt/osi_sftp/storage"
+Environment="OSI_DB_PATH=/opt/osi_sftp/storage/vault_master.db"
+ExecStart=/opt/osi_sftp/venv/bin/python run_server.py
+Restart=always
+RestartSec=5s
+
+# File descriptors & Concurrency
+LimitNOFILE=65535
+TimeoutStopSec=20s
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=osi-sftp
+
+# Security Sandboxing
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
