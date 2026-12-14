@@ -26,7 +26,7 @@ from .sftp_handler import VaultSFTPServer
 from .plans import is_plan_expired
 from .identity import resolve_identity, check_identity_ip_allowed, list_identity_ssh_keys
 from .scheduler import ScheduledTransferManager
-from ..storage import get_storage_backend
+from ..storage import StorageBackend, VaultStorageSync, get_storage_backend
 
 # Ensure OpenSSH statvfs & posix-rename extensions are advertised to FileZilla, WinSCP, and OpenSSH
 if hasattr(asyncssh.sftp, "SFTPServerHandler"):
@@ -336,6 +336,7 @@ class SFTPServer:
         db_path: Optional[str] = None,
         database_url: Optional[str] = None,
         pg_schema: Optional[str] = None,
+        storage_backend: Optional[StorageBackend] = None,
     ):
         base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         if not storage_dir:
@@ -352,24 +353,52 @@ class SFTPServer:
         os.makedirs(self.keys_dir, exist_ok=True)
 
         self.db = DatabaseManager(db_path=db_path, database_url=database_url, pg_schema=pg_schema)
-        self.storage = get_storage_backend(self.vault_root)
-        self.crypto = VaultCryptoEngine(master_key_path=os.path.join(self.keys_dir, "vault_master.key"))
+        self.storage = storage_backend or get_storage_backend(self.vault_root)
+        self.storage_sync = VaultStorageSync(self.storage, self.vault_root)
+        self.crypto = VaultCryptoEngine(
+            master_key_path=os.path.join(self.keys_dir, "vault_master.key"),
+            storage_sync=self.storage_sync,
+        )
         self.key_mgr = SSHKeyManager(key_path=os.path.join(self.keys_dir, "ssh_host_key"))
-        self.rate_limiter = RateLimiter(max_failures=5, window_seconds=120, lockout_seconds=300)
-        self.ip_flood_limiter = RateLimiter(max_failures=50, window_seconds=120, lockout_seconds=300)
-        self.web_rate_limiter = RateLimiter(max_failures=5, window_seconds=120, lockout_seconds=300)
+        self.rate_limiter = RateLimiter(max_failures=5, window_seconds=120, lockout_seconds=300, db_manager=self.db)
+        self.ip_flood_limiter = RateLimiter(max_failures=50, window_seconds=120, lockout_seconds=300, db_manager=self.db)
+        self.web_rate_limiter = RateLimiter(max_failures=5, window_seconds=120, lockout_seconds=300, db_manager=self.db)
         self.active_sessions: Dict[str, Any] = {}
         self.scheduler = ScheduledTransferManager(self.db, self.crypto, self.vault_root)
 
-        # Default Super Admin credentials if not created
+        # Default Super Admin credentials if not created + production security validation
         self._ensure_default_admin()
+        self.validate_production_readiness()
 
     def _ensure_default_admin(self):
+        env_mode = os.environ.get("OSI_ENV", "development").strip().lower()
         admin = self.db.get_admin("admin")
         if not admin:
             default_pw = os.environ.get("OSI_DEFAULT_ADMIN_PASSWORD", "Admin@123456")
+            if env_mode == "production" and default_pw == "Admin@123456" and os.environ.get("OSI_ALLOW_DEFAULT_ADMIN", "0") != "1":
+                raise RuntimeError(
+                    "Production startup blocked: set strong OSI_DEFAULT_ADMIN_PASSWORD before launching with OSI_ENV=production."
+                )
             p_hash, salt = AuthManager.hash_password(default_pw)
             self.db.create_admin_if_not_exists("admin", p_hash, salt)
+
+    def validate_production_readiness(self) -> Dict[str, Any]:
+        """Validates mandatory production security invariants when OSI_ENV=production."""
+        env_mode = os.environ.get("OSI_ENV", "development").strip().lower()
+        admin = self.db.get_admin("admin")
+        uses_default_pw = bool(
+            admin and AuthManager.verify_password("Admin@123456", admin.get("password_hash", ""), admin.get("salt", ""))
+        )
+        if env_mode == "production" and uses_default_pw and os.environ.get("OSI_ALLOW_DEFAULT_ADMIN", "0") != "1":
+            raise RuntimeError(
+                "Production startup blocked: default Super Admin password 'Admin@123456' must be rotated first."
+            )
+        return {
+            "env": env_mode,
+            "default_admin_active": uses_default_pw,
+            "db_backend": self.db.backend_name,
+            "storage_backend": getattr(self.storage, "backend_name", "local"),
+        }
 
     def _sftp_factory(self, chan: asyncssh.SSHServerChannel):
         return VaultSFTPServer(
