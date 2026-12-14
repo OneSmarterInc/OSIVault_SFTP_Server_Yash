@@ -45,6 +45,16 @@ class S3VaultBackend(StorageBackend):
 
     def write_from_stream(self, scope_id: str, virtual_path: str, stream: BinaryIO, encrypted: bool = True) -> int:
         key = self.resolve_key(scope_id, virtual_path, encrypted=encrypted)
+        if hasattr(stream, "seek") and hasattr(stream, "tell") and hasattr(self.client, "upload_fileobj"):
+            try:
+                cur = stream.tell()
+                stream.seek(0, io.SEEK_END)
+                size = stream.tell() - cur
+                stream.seek(cur)
+                self.client.upload_fileobj(stream, self.bucket, key)
+                return int(size)
+            except Exception:
+                stream.seek(0)
         data = stream.read()
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data)
         return len(data)
