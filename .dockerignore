@@ -1,0 +1,23 @@
+# Secrets, master keys, host keys, local DB, and dev vault files (anchored!)
+/config.json
+/storage/
+/storage_*/
+*.db
+*.db-wal
+*.db-shm
+*.key
+/*.tar.gz
+/storage/**/*.tar.gz
+
+# Separate Repo 2 & Dev caches/tests
+/onesmarter_platform_suite/
+scratch/
+tests/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+/.github/
+*.log
