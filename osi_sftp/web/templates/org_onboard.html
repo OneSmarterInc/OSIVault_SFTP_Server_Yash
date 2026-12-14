@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join {{ inv.org_name }} — OSI Secure SFTP Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <div id="root" class="w-full max-w-md"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      token: {{ token | tojson }},
+      org_name: {{ inv.org_name | tojson }},
+      org_slug: {{ inv.org_slug | tojson }},
+      email: {{ inv.email | tojson }},
+      totp_secret: {{ totp_secret | tojson }},
+      qr_b64: {{ qr_b64 | tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState } = React;
+
+    function OrgOnboardApp() {
+      const d = window.__INITIAL_DATA__ || {};
+      const [username, setUsername] = useState('');
+      const [password, setPassword] = useState('');
+      const [totpCode, setTotpCode] = useState('');
+      const [status, setStatus] = useState(null);
+      const [busy, setBusy] = useState(false);
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        try {
+          const res = await fetch('/api/org/onboard/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: d.token,
+              username,
+              password,
+              totp_secret: d.totp_secret,
+              totp_code: totpCode
+            })
+          });
+          const json = await res.json();
+          setStatus(json);
+        } catch (err) {
+          setStatus({ success: false, error: 'Network error submitting onboarding.' });
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-2xl">
+          <h1 className="text-xl font-extrabold text-sky-400">Activate Vault Account</h1>
+          <p className="text-xs text-slate-400 mt-1 mb-5">
+            Organization: <strong className="text-white">{d.org_name}</strong> (<code>{d.org_slug}</code>) &bull; {d.email}
+          </p>
+
+          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-center mb-5">
+            <img src={d.qr_b64} alt="MFA QR Code" className="w-40 h-40 mx-auto rounded-lg" />
+            <div className="text-[11px] text-slate-400 mt-2">
+              Scan with Google Authenticator / Authy<br />
+              Secret: <code className="text-sky-400">{d.totp_secret}</code>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Username (SFTP Login: <code className="text-sky-400">{d.org_slug}/username</code>)
+              </label>
+              <input
+                type="text"
+                required
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                placeholder="e.g. rahul"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Password (min 8 chars)</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">6-Digit Authenticator Code</label>
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={totpCode}
+                onChange={e => setTotpCode(e.target.value)}
+                placeholder="123456"
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono text-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm"
+            >
+              {busy ? 'Activating...' : 'Complete Account Setup'}
+            </button>
+          </form>
+
+          {status && (
+            <div className={`mt-4 text-xs font-semibold ${status.success ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {status.success ? (
+                <span>
+                  Activated! SFTP login: <strong>{status.org_slug}/{status.username}</strong>.{' '}
+                  <a href="/client/login" className="text-sky-400 underline">Go to Client Portal &rarr;</a>
+                </span>
+              ) : (status.error || 'Onboarding failed.')}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<OrgOnboardApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
