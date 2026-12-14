@@ -1,0 +1,42 @@
+# ==============================================================================
+# OSI Secure SFTP Vault Server (OSIVault.SFTP) — .gitignore
+# ==============================================================================
+
+# Secrets & Live Runtime Configuration (Use config.example.json as template)
+/config.json
+.env
+.env.*
+*.pem
+*.key
+
+# Root Vault Storage, Master Keys, SQLite DBs & Logs (anchored so osi_sftp/storage/ is tracked!)
+/storage/
+/storage_*/
+*.db
+*.db-wal
+*.db-shm
+*.osi
+*.log
+/logs/
+
+# Separate Repo 2 Workspace (Pushed independently to onesmarter-sftp-platform)
+/onesmarter_platform_suite/
+
+# Local Agent Tooling Cache
+/.github/modernize/
+
+# Python / IDE / Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+dist/
+build/
+*.egg-info/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
