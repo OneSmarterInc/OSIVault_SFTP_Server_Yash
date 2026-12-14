@@ -1,0 +1,19 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "sftp_port": 2222,
+    "web_port": 8081
+  },
+  "storage": {
+    "vault_dir": "./storage/vault",
+    "keys_dir": "./storage/keys",
+    "db_file": "./storage/vault_master.db",
+    "database_url": "postgresql://postgres:CHANGE_ME@localhost:5432/SFTP_SERVER_DB"
+  },
+  "security": {
+    "require_totp": true,
+    "default_quota_gb": 5,
+    "pbkdf2_iterations": 600000,
+    "cipher": "AES-256-GCM"
+  }
+}
