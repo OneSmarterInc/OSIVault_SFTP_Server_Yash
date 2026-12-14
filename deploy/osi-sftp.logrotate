@@ -1,0 +1,11 @@
+/var/log/osi-sftp/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 osi_vault osi_vault
+    sharedscripts
+    copytruncate
+}
