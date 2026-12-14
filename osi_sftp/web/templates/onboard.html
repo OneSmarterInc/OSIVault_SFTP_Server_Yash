@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSI Secure SFTP Vault — Client Security Onboarding & MFA</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 Production UMD + Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root, body, body.theme-ice {
+      --bg-base: #f0f4f9;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.14) 0px, transparent 60%),
+                 radial-gradient(at 10% 85%, rgba(16, 185, 129, 0.10) 0px, transparent 45%),
+                 #f0f4f9;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --border-subtle: rgba(203, 213, 225, 0.8);
+      --border-highlight: rgba(99, 102, 241, 0.65);
+      --accent-glow: rgba(99, 102, 241, 0.18);
+      --input-bg: #ffffff;
+    }
+
+    body.theme-aurora {
+      --bg-base: #0c1527;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.32) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.28) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.25) 0px, transparent 55%),
+                 #0c1527;
+      --bg-card: rgba(18, 30, 58, 0.9);
+      --text-heading: #ffffff;
+      --text-body: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.2);
+      --border-highlight: rgba(99, 102, 241, 0.6);
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --input-bg: rgba(12, 21, 39, 0.95);
+    }
+
+    body.theme-amethyst {
+      --bg-base: #140d28;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(217, 70, 239, 0.32) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.32) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.22) 0px, transparent 55%),
+                 #140d28;
+      --bg-card: rgba(36, 23, 68, 0.9);
+      --text-heading: #ffffff;
+      --text-body: #f1e8ff;
+      --text-muted: #c4b5fd;
+      --border-subtle: rgba(192, 132, 252, 0.24);
+      --border-highlight: rgba(217, 70, 239, 0.6);
+      --accent-glow: rgba(217, 70, 239, 0.35);
+      --input-bg: rgba(20, 13, 40, 0.95);
+    }
+
+    body {
+      background: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .card-colorful {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(25px);
+      box-shadow: 0 20px 50px -15px var(--accent-glow);
+    }
+
+    .theme-heading { color: var(--text-heading); }
+    .theme-muted { color: var(--text-muted); }
+    .theme-input {
+      background-color: var(--input-bg);
+      border-color: var(--border-subtle);
+      color: var(--text-heading);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 sm:p-6 antialiased selection:bg-brand-500/30 selection:text-brand-200 relative overflow-x-hidden">
+
+  <div id="root" class="w-full flex items-center justify-center">
+    <input type="hidden" id="totpSecret" value="{{ totp_secret }}">
+  </div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      token: {{ token|tojson }},
+      email: {{ email|tojson }},
+      totp_secret: {{ totp_secret|tojson }},
+      qr_code_base64: {{ qr_code_base64|tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function fallbackCopy(text, onOk) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        onOk();
+      } catch (e) {
+        alert('Copy manually: ' + text);
+      }
+    }
+
+    function OnboardApp() {
+      const data = window.__INITIAL_DATA__ || {};
+      const [username, setUsername] = useState('');
+      const [password, setPassword] = useState('');
+      const [totpCode, setTotpCode] = useState('');
+      const [errorMsg, setErrorMsg] = useState('');
+      const [isSubmitting, setIsSubmitting] = useState(false);
+
+      useEffect(() => {
+        const rawTheme = localStorage.getItem('osi_theme');
+        const savedTheme = (rawTheme === 'luminous' || rawTheme === 'ice') ? 'ice' : (rawTheme || 'ice');
+        document.body.classList.add('theme-' + savedTheme);
+      }, []);
+
+      const strength = password.length === 0
+        ? { width: '0%', cls: 'bg-rose-500' }
+        : password.length < 6
+        ? { width: '25%', cls: 'bg-rose-500' }
+        : password.length < 10
+        ? { width: '60%', cls: 'bg-amber-500' }
+        : { width: '100%', cls: 'bg-emerald-500' };
+
+      const copySecret = () => {
+        const secret = data.totp_secret || '';
+        const done = () => alert('Secret Key copied to clipboard!');
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(secret).then(done).catch(() => fallbackCopy(secret, done));
+        } else {
+          fallbackCopy(secret, done);
+        }
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setErrorMsg('');
+        setIsSubmitting(true);
+
+        try {
+          const res = await fetch('/api/onboard/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: data.token,
+              username: username.trim(),
+              password,
+              totp_secret: data.totp_secret,
+              totp_code: totpCode.trim()
+            })
+          });
+          const resData = await res.json();
+          if (resData.success) {
+            window.location.href = '/onboard/success?username=' + encodeURIComponent(resData.username);
+          } else {
+            setErrorMsg(resData.error || 'Activation rejected');
+            setIsSubmitting(false);
+          }
+        } catch (err) {
+          setErrorMsg('Network connection failed during activation');
+          setIsSubmitting(false);
+        }
+      };
+
+      return (
+        <>
+          <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+            <div className="absolute -top-40 -left-40 w-96 h-96 bg-brand-600/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-cyan-600/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+          </div>
+
+          <div className="relative z-10 w-full max-w-xl card-colorful rounded-3xl overflow-hidden shadow-2xl">
+            <div className="h-1 w-full bg-gradient-to-r from-brand-500 via-indigo-500 to-cyan-400"></div>
+            <div className="p-5 sm:p-9 space-y-6">
+            <div className="text-center">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-tr from-brand-600 via-indigo-500 to-cyan-400 p-[2px] mb-3 shadow-xl shadow-brand-500/25">
+                <div className="w-full h-full bg-slate-950 rounded-[22px] flex items-center justify-center">
+                  <svg className="w-8 h-8 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                  </svg>
+                </div>
+              </div>
+              <h1 className="text-2xl font-black tracking-tight theme-heading">Activate Your Storage Vault</h1>
+              <p className="text-xs theme-muted mt-1">
+                Invited Email: <span className="text-indigo-400 font-bold font-mono">{data.email}</span>
+              </p>
+            </div>
+
+            <form id="onboardForm" onSubmit={handleSubmit} className="space-y-6">
+              <input type="hidden" id="token" value={data.token || ''} />
+              <input type="hidden" id="totpSecret" value={data.totp_secret || ''} />
+
+              <div className="space-y-4">
+                <div className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[11px] font-extrabold">1</span>
+                  <span>Set Vault Identity &amp; Password</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Username</label>
+                    <input
+                      type="text"
+                      id="username"
+                      required
+                      value={username}
+                      onChange={e => setUsername(e.target.value)}
+                      placeholder="e.g. rahul_ops"
+                      className="w-full px-4 py-2.5 theme-input rounded-xl focus:outline-none focus:border-brand-500 text-xs transition"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Master Password</label>
+                    <input
+                      type="password"
+                      id="password"
+                      minLength={8}
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      placeholder="Min 8 chars"
+                      className="w-full px-4 py-2.5 theme-input rounded-xl focus:outline-none focus:border-brand-500 text-xs transition"
+                    />
+                  </div>
+                </div>
+
+                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-700/30">
+                  <div className={`h-full transition-all duration-300 ${strength.cls}`} style={{ width: strength.width }}></div>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-slate-700/30">
+                <div className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[11px] font-extrabold">2</span>
+                  <span>Configure Google Authenticator (RFC 6238 TOTP)</span>
+                </div>
+
+                <p className="text-xs theme-muted">
+                  Scan the QR code using <strong>Google Authenticator</strong>, <strong>Authy</strong>, or <strong>1Password</strong>:
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-slate-950/80 border border-slate-700/40">
+                  <div className="p-2 bg-white rounded-2xl shadow-xl flex-shrink-0">
+                    <img src={data.qr_code_base64} alt="MFA QR Code" className="w-32 h-32 rounded-lg" />
+                  </div>
+                  <div className="text-xs space-y-2 flex-1">
+                    <div className="theme-muted font-semibold">Can't scan QR? Manual Secret Key:</div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-cyan-400 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-bold tracking-wider select-all break-all">
+                        {data.totp_secret}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copySecret}
+                        className="p-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30 border border-indigo-500/30 transition"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                      </button>
+                    </div>
+                    <div className="text-[11px] text-slate-500 font-mono">Algorithm: HMAC-SHA1 &bull; 30s Time Step</div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Enter 6-Digit Verification Code to Confirm</label>
+                  <input
+                    type="text"
+                    id="totpCode"
+                    maxLength={6}
+                    pattern="[0-9]{6}"
+                    required
+                    value={totpCode}
+                    onChange={e => setTotpCode(e.target.value)}
+                    placeholder="000 000"
+                    className="w-full px-4 py-3 theme-input rounded-xl text-center text-xl font-mono font-bold tracking-widest text-cyan-400 focus:outline-none focus:border-brand-500 transition"
+                  />
+                </div>
+              </div>
+
+              {errorMsg && (
+                <div id="errorMsg" className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+                  {errorMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                id="submitBtn"
+                disabled={isSubmitting}
+                className="w-full py-3.5 px-4 bg-gradient-to-r from-brand-600 via-indigo-600 to-cyan-500 hover:from-brand-500 hover:to-cyan-400 text-white font-extrabold text-xs rounded-xl shadow-xl shadow-brand-600/30 transition transform active:scale-95 flex items-center justify-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>{isSubmitting ? 'Verifying & Encrypting...' : 'Complete Onboarding & Activate Vault'}</span>
+              </button>
+            </form>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<OnboardApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
