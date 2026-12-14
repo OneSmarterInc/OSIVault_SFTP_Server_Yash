@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  osi-sftp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: osi_sftp_server
+    restart: always
+    environment:
+      - OSI_HOST=0.0.0.0
+      - OSI_SFTP_PORT=2222
+      - OSI_WEB_PORT=8081
+      - OSI_STORAGE_DIR=/app/storage
+    ports:
+      - "2222:2222" # SFTP Protocol
+      - "8081:8081" # Web Admin & Client Portal
+    volumes:
+      # Persistent Storage: keys, database, encrypted vault objects
+      - ./storage:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
