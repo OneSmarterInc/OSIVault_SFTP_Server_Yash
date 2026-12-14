@@ -1,0 +1,3131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSI Secure SFTP Vault — Enterprise Admin Console (React)</title>
+  
+  <!-- Modern Font Stack (Plus Jakarta Sans + JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 Production UMD + Babel Standalone for Instant Lightweight Execution -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       THEME 1 (DEFAULT): RADIANT ENTERPRISE LIGHT
+       Soft luminous slate canvas with living ambient mesh aura (Cyan, Indigo, Violet)
+       ========================================================================== */
+    :root, body, body.theme-enterprise {
+      --bg-base: #f8fafc;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.10) 0px, transparent 55%),
+                 radial-gradient(at 10% 90%, rgba(16, 185, 129, 0.08) 0px, transparent 45%),
+                 #f8fafc;
+      --bg-sidebar: rgba(255, 255, 255, 0.94);
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-card-hover: rgba(255, 255, 255, 1);
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --border-subtle: rgba(226, 232, 240, 0.9);
+      --border-highlight: rgba(99, 102, 241, 0.5);
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
+      --table-header-bg: rgba(248, 250, 252, 0.95);
+      --card-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.07), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+      --glow-active: 0 0 20px -3px rgba(99, 102, 241, 0.35);
+    }
+
+    /* ==========================================================================
+       THEME 2: OBSIDIAN CYBER DARK
+       Deep high-contrast charcoal for SOC / NOC operations
+       ========================================================================== */
+    body.theme-obsidian {
+      --bg-base: #070b14;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.22) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.18) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.18) 0px, transparent 55%),
+                 radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+                 #070b14;
+      --bg-sidebar: rgba(15, 23, 42, 0.92);
+      --bg-header: rgba(15, 23, 42, 0.90);
+      --bg-card: rgba(17, 26, 46, 0.88);
+      --bg-card-hover: rgba(24, 37, 65, 0.95);
+      --text-heading: #ffffff;
+      --text-body: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-highlight: rgba(99, 102, 241, 0.55);
+      --input-bg: rgba(11, 18, 33, 0.9);
+      --input-border: #334155;
+      --table-header-bg: rgba(13, 22, 40, 0.95);
+      --card-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
+      --glow-active: 0 0 24px -2px rgba(99, 102, 241, 0.45);
+    }
+
+    body {
+      background: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--card-shadow);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-highlight);
+    }
+
+    .sidebar-glass {
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .header-glass {
+      background: var(--bg-header);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .theme-heading { color: var(--text-heading); }
+    .theme-body { color: var(--text-body); }
+    .theme-muted { color: var(--text-muted); }
+    .theme-input {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-heading);
+    }
+    .theme-input:focus {
+      border-color: #6366f1;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .theme-table-header {
+      background-color: var(--table-header-bg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    .pulse-radar {
+      animation: radarPulse 2.5s infinite cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    @keyframes radarPulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.15); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20 selection:text-indigo-900">
+
+  <!-- React Root Container -->
+  <div id="root"></div>
+
+  <!-- Server Hydration Data Injected via FastAPI Jinja2 Context -->
+  <script>
+    window.__INITIAL_DATA__ = {
+      total_tenants: {{ total_tenants }},
+      total_storage_mb: {{ total_storage_mb }},
+      sftp_port: {{ sftp_port }},
+      tenants: {{ tenants|tojson }},
+      active_sessions: {{ active_sessions|tojson }},
+      logs: {{ logs|tojson }},
+      plans: {{ plans|default([])|tojson }},
+      admin_username: {{ admin_username|default('admin')|tojson }},
+      is_default_password: {{ is_default_password|default(false)|tojson }},
+      admin_totp_enabled: {{ admin_totp_enabled|default(false)|tojson }}
+    };
+  </script>
+
+  <!-- React 18 Application Code Written in Modern JSX -->
+  {% raw %}
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    // --- Vector SVG Icon Components (100% Crisp SVGs, Zero Emojis) ---
+    const IconLogo = () => (
+      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+      </svg>
+    );
+
+    const IconMissionControl = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+      </svg>
+    );
+
+    const IconUsers = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+      </svg>
+    );
+
+    const IconChannels = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+    );
+
+    const IconAudit = ({ className = "w-4 h-4" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+    );
+
+    const IconSun = () => (
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+      </svg>
+    );
+
+    const IconMoon = () => (
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+      </svg>
+    );
+
+    const IconExternal = () => (
+      <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+      </svg>
+    );
+
+    const IconSearch = () => (
+      <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+    );
+
+    const IconPlus = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/>
+      </svg>
+    );
+
+    const IconCopy = () => (
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+      </svg>
+    );
+
+    const IconCheck = () => (
+      <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"/>
+      </svg>
+    );
+
+    const IconShield = ({ className = "w-4 h-4 text-indigo-500" }) => (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+    );
+
+    const IconSignOut = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+      </svg>
+    );
+
+    // --- Helper for Vibrant Colorful Tenant Avatars ---
+    const getAvatarGradient = (id = '', username = '') => {
+      const str = String(id || '') + String(username || '');
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      const gradients = [
+        'from-indigo-600 via-indigo-500 to-purple-600 shadow-indigo-500/25',
+        'from-cyan-500 via-teal-500 to-emerald-600 shadow-teal-500/25',
+        'from-emerald-500 via-green-500 to-teal-600 shadow-emerald-500/25',
+        'from-fuchsia-600 via-purple-600 to-pink-600 shadow-fuchsia-500/25',
+        'from-amber-500 via-orange-500 to-rose-600 shadow-orange-500/25',
+        'from-violet-600 via-purple-600 to-indigo-700 shadow-violet-500/25',
+        'from-rose-500 via-pink-600 to-red-600 shadow-rose-500/25',
+        'from-blue-600 via-indigo-600 to-cyan-500 shadow-blue-500/25'
+      ];
+      return gradients[Math.abs(hash) % gradients.length];
+    };
+
+    const getAvatarInitials = (username = '') => {
+      const parts = username.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+      return (username.slice(0, 2) || 'CL').toUpperCase();
+    };
+
+    // =========================================================================
+    // MAIN REACT APP COMPONENT
+    // =========================================================================
+    function AdminApp() {
+      const data = window.__INITIAL_DATA__ || {};
+      
+      const [theme, setTheme] = useState(() => {
+        const saved = localStorage.getItem('osi_admin_palette');
+        return (saved === 'obsidian') ? 'obsidian' : 'enterprise';
+      });
+
+      const [activeTab, setActiveTab] = useState(() => {
+        const hash = (window.location.hash || '').replace('#', '').toLowerCase();
+        if (hash === 'orgs' || hash === 'organizations') return 'orgs';
+        if (hash === 'tenants' || hash === 'tenantssection') return 'tenants';
+        if (hash === 'sessions' || hash === 'activesessionssection') return 'sessions';
+        if (hash === 'audit' || hash === 'auditsection') return 'audit';
+        return 'overview';
+      });
+
+      const [tenants, setTenants] = useState(data.tenants || []);
+      const [logs, setLogs] = useState(data.logs || []);
+      const [activeSessions, setActiveSessions] = useState(data.active_sessions || []);
+      const [toasts, setToasts] = useState([]);
+      const [securityModalTenant, setSecurityModalTenant] = useState(null);
+      const [showPasswordModal, setShowPasswordModal] = useState(false);
+      const [showMfaModal, setShowMfaModal] = useState(false);
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [isDefaultPassword, setIsDefaultPassword] = useState(Boolean(data.is_default_password));
+      const [adminTotpEnabled, setAdminTotpEnabled] = useState(Boolean(data.admin_totp_enabled));
+      const plans = useMemo(() => (
+        Array.isArray(data.plans) && data.plans.length
+          ? data.plans
+          : [
+              { id: 'starter', label: 'Starter', default_quota_gb: 5, max_connections: 5 },
+              { id: 'business', label: 'Business', default_quota_gb: 50, max_connections: 25 },
+              { id: 'enterprise', label: 'Enterprise', default_quota_gb: 500, max_connections: 0 },
+              { id: 'custom', label: 'Custom', default_quota_gb: 25, max_connections: 0 },
+            ]
+      ), [data.plans]);
+
+      // Apply theme changes to document.body
+      useEffect(() => {
+        document.body.classList.remove('theme-enterprise', 'theme-obsidian');
+        document.body.classList.add('theme-' + theme);
+        localStorage.setItem('osi_admin_palette', theme);
+      }, [theme]);
+
+      // URL hash sync without scrolling jump
+      const handleTabSwitch = useCallback((tab) => {
+        setActiveTab(tab);
+        if (history.replaceState) {
+          history.replaceState(null, null, '#' + tab);
+        }
+        const container = document.getElementById('mainScrollContainer');
+        if (container) {
+          container.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, []);
+
+      // Toast notification helper
+      const addToast = useCallback((message, type = 'success') => {
+        const id = Date.now() + Math.random();
+        setToasts(prev => [...prev, { id, message, type }]);
+        setTimeout(() => {
+          setToasts(prev => prev.filter(t => t.id !== id));
+        }, 3600);
+      }, []);
+
+      const copyTextSafely = useCallback((text, successMsg) => {
+        const done = () => addToast(successMsg || 'Copied to clipboard!', 'success');
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(() => {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              done();
+            } catch (_) {
+              addToast('Copy failed', 'error');
+            }
+          });
+        } else {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            done();
+          } catch (_) {
+            addToast('Copy failed', 'error');
+          }
+        }
+      }, [addToast]);
+
+      // Live telemetry fetcher for active SFTP channels & audit log
+      const refreshTelemetry = useCallback(async (notify = false) => {
+        try {
+          const res = await fetch('/admin/api/telemetry');
+          const json = await res.json();
+          if (json.success) {
+            if (Array.isArray(json.active_sessions)) setActiveSessions(json.active_sessions);
+            if (Array.isArray(json.logs)) setLogs(json.logs);
+            if (notify) addToast('Live telemetry synced!', 'success');
+            return json;
+          }
+          if (notify) addToast(json.error || 'Telemetry refresh failed', 'error');
+        } catch (_) {
+          if (notify) addToast('Network error refreshing telemetry', 'error');
+        }
+        return null;
+      }, [addToast]);
+
+      return (
+        <div className="relative z-10 flex flex-1 h-screen overflow-hidden w-full">
+          
+          {/* Toast Notification Container */}
+          <div className="fixed top-4 right-3 left-3 sm:left-auto sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 pointer-events-none items-end">
+            {toasts.map(t => (
+              <div
+                key={t.id}
+                className={`pointer-events-auto max-w-full flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold transition-all duration-300 transform translate-y-0 opacity-100 backdrop-blur-xl ${
+                  t.type === 'success'
+                    ? 'bg-slate-900/95 text-emerald-300 border-emerald-500/40 shadow-emerald-950/20'
+                    : 'bg-slate-900/95 text-rose-300 border-rose-500/40 shadow-rose-950/20'
+                }`}
+              >
+                {t.type === 'success' ? (
+                  <svg className="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"/>
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                )}
+                <span className="break-words">{t.message}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Mobile & Tablet Slide-Over Drawer Navigation */}
+          {mobileMenuOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden flex">
+              <div
+                className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+                onClick={() => setMobileMenuOpen(false)}
+              ></div>
+              <aside className="relative z-10 sidebar-glass w-72 max-w-[85vw] h-full flex flex-col justify-between overflow-y-auto shadow-2xl">
+                <SidebarInner
+                  activeTab={activeTab}
+                  onSelectTab={(tab) => { handleTabSwitch(tab); setMobileMenuOpen(false); }}
+                  totalTenants={tenants.length}
+                  activeSessionsCount={activeSessions.length}
+                  sftpPort={data.sftp_port}
+                  onOpenPasswordModal={() => { setMobileMenuOpen(false); setShowPasswordModal(true); }}
+                  onOpenMfaModal={() => { setMobileMenuOpen(false); setShowMfaModal(true); }}
+                  adminTotpEnabled={adminTotpEnabled}
+                  onCloseMobile={() => setMobileMenuOpen(false)}
+                />
+              </aside>
+            </div>
+          )}
+
+          {/* Left Enterprise Sidebar (Desktop lg+) */}
+          <Sidebar
+            activeTab={activeTab}
+            onSelectTab={handleTabSwitch}
+            totalTenants={tenants.length}
+            activeSessionsCount={activeSessions.length}
+            sftpPort={data.sftp_port}
+            onOpenPasswordModal={() => setShowPasswordModal(true)}
+            onOpenMfaModal={() => setShowMfaModal(true)}
+            adminTotpEnabled={adminTotpEnabled}
+          />
+
+          {/* Main Stage Content Area */}
+          <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar" id="mainScrollContainer">
+            
+            {/* Top Executive Header */}
+            <Header
+              activeTab={activeTab}
+              onSelectTab={handleTabSwitch}
+              theme={theme}
+              onToggleTheme={() => setTheme(t => t === 'enterprise' ? 'obsidian' : 'enterprise')}
+              totalTenants={tenants.length}
+              activeSessionsCount={activeSessions.length}
+              adminUsername={data.admin_username || 'admin'}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            />
+
+            {/* Mobile & Tablet Quick Navigation Bar (< lg where Sidebar is hidden) */}
+            <div className="flex lg:hidden flex-shrink-0 items-center gap-1.5 px-3.5 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] header-glass overflow-x-auto no-scrollbar">
+              {[
+                { id: 'overview', label: 'Overview' },
+                { id: 'orgs', label: 'Organizations' },
+                { id: 'tenants', label: `Vaults (${tenants.length})` },
+                { id: 'sessions', label: `Channels (${activeSessions.length})` },
+                { id: 'audit', label: 'Audit' },
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => handleTabSwitch(t.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex-shrink-0 ${
+                    activeTab === t.id
+                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-sm'
+                      : 'theme-muted border border-[var(--border-subtle)] hover:theme-heading'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Main Stage Workspace Panes */}
+            <main className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0">
+              {isDefaultPassword && (
+                <div className="glass-card rounded-2xl px-5 py-3.5 border border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 text-xs">
+                    <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                      <IconShield className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-amber-900 dark:text-amber-200">Security Alert: Default Master Admin Password Active</div>
+                      <div className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">Rotate the default console password before exposing this gateway publicly.</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowPasswordModal(true)}
+                    className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap"
+                  >
+                    Rotate Password Now
+                  </button>
+                </div>
+              )}
+
+              {activeTab === 'overview' && (
+                <ViewMissionControl
+                  data={data}
+                  tenants={tenants}
+                  logs={logs}
+                  activeSessions={activeSessions}
+                  onNavigate={handleTabSwitch}
+                />
+              )}
+
+              {activeTab === 'orgs' && (
+                <ViewOrganizations plans={plans} addToast={addToast} />
+              )}
+
+              {activeTab === 'tenants' && (
+                <ViewClientVaults
+                  tenants={tenants}
+                  setTenants={setTenants}
+                  plans={plans}
+                  onOpenSecurityModal={t => setSecurityModalTenant(t)}
+                  addToast={addToast}
+                  copyTextSafely={copyTextSafely}
+                />
+              )}
+
+              {activeTab === 'sessions' && (
+                <ViewActiveChannels
+                  activeSessions={activeSessions}
+                  setActiveSessions={setActiveSessions}
+                  onRefresh={refreshTelemetry}
+                  sftpPort={data.sftp_port}
+                  addToast={addToast}
+                  copyTextSafely={copyTextSafely}
+                />
+              )}
+
+              {activeTab === 'audit' && (
+                <ViewAuditLog
+                  logs={logs}
+                  addToast={addToast}
+                />
+              )}
+            </main>
+          </div>
+
+          {/* Security Rules Modal */}
+          {securityModalTenant && (
+            <SecurityModal
+              tenant={securityModalTenant}
+              plans={plans}
+              onDeleted={(id) => setTenants(prev => prev.filter(t => t.id !== id))}
+              onClose={() => setSecurityModalTenant(null)}
+              addToast={addToast}
+            />
+          )}
+
+          {/* Change Master Password Modal */}
+          {showPasswordModal && (
+            <PasswordModal
+              adminUsername={data.admin_username || 'admin'}
+              onClose={() => setShowPasswordModal(false)}
+              onSuccess={() => setIsDefaultPassword(false)}
+              addToast={addToast}
+            />
+          )}
+
+          {/* Optional Console 2FA Modal */}
+          {showMfaModal && (
+            <AdminMfaModal
+              enabled={adminTotpEnabled}
+              onClose={() => setShowMfaModal(false)}
+              onUpdated={(state) => setAdminTotpEnabled(Boolean(state))}
+              copyTextSafely={copyTextSafely}
+              addToast={addToast}
+            />
+          )}
+
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // SIDEBAR COMPONENT (Shared Desktop + Mobile/Tablet Drawer)
+    // =========================================================================
+    function SidebarInner({ activeTab, onSelectTab, totalTenants, activeSessionsCount, sftpPort, onOpenPasswordModal, onOpenMfaModal, adminTotpEnabled, onCloseMobile }) {
+      return (
+        <>
+          <div>
+            {/* Brand Header */}
+            <div className="h-16 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 flex-shrink-0">
+                  <IconLogo />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-black tracking-tight theme-heading flex items-center gap-1.5 leading-none">
+                    <span>OSI VAULT</span>
+                  </div>
+                  <div className="text-[10px] theme-muted font-bold tracking-wider uppercase mt-1">Enterprise SFTP</div>
+                </div>
+              </div>
+              {onCloseMobile ? (
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Close Navigation Menu"
+                  className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-sm font-bold theme-heading hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  &times;
+                </button>
+              ) : (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/10 to-cyan-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-300/40 dark:border-indigo-800 font-mono">
+                  v2.4
+                </span>
+              )}
+            </div>
+
+            {/* Navigation Buttons (Silky Smooth React View Switching) */}
+            <nav className="p-3.5 space-y-1.5 text-xs font-semibold">
+              <button
+                onClick={() => onSelectTab('overview')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-left ${
+                  activeTab === 'overview'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold shadow-md shadow-indigo-600/30'
+                    : 'theme-muted hover:theme-heading hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <IconMissionControl className={`w-4 h-4 ${activeTab === 'overview' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Mission Control</span>
+                </div>
+                {activeTab === 'overview' && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                )}
+              </button>
+
+              <button
+                onClick={() => onSelectTab('orgs')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-left ${
+                  activeTab === 'orgs'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold shadow-md shadow-indigo-600/30'
+                    : 'theme-muted hover:theme-heading hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <IconShield className={`w-4 h-4 ${activeTab === 'orgs' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Organizations</span>
+                </div>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('tenants')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-left ${
+                  activeTab === 'tenants'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold shadow-md shadow-indigo-600/30'
+                    : 'theme-muted hover:theme-heading hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <IconUsers className={`w-4 h-4 ${activeTab === 'tenants' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Client Vaults</span>
+                </div>
+                <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                  activeTab === 'tenants' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 theme-muted'
+                }`}>
+                  {totalTenants}
+                </span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('sessions')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-left ${
+                  activeTab === 'sessions'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold shadow-md shadow-indigo-600/30'
+                    : 'theme-muted hover:theme-heading hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <IconChannels className={`w-4 h-4 ${activeTab === 'sessions' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Active Channels</span>
+                </div>
+                <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                  activeTab === 'sessions'
+                    ? 'bg-white/20 text-white'
+                    : activeSessionsCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 theme-muted'
+                }`}>
+                  {activeSessionsCount}
+                </span>
+              </button>
+
+              <button
+                onClick={() => onSelectTab('audit')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-left ${
+                  activeTab === 'audit'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-bold shadow-md shadow-indigo-600/30'
+                    : 'theme-muted hover:theme-heading hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <IconAudit className={`w-4 h-4 ${activeTab === 'audit' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Audit Log</span>
+                </div>
+              </button>
+            </nav>
+          </div>
+
+          {/* Bottom System Specs Card */}
+          <div className="p-4 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 to-indigo-50/40 dark:from-slate-900 dark:to-indigo-950/20 border border-[var(--border-subtle)] space-y-2 text-xs">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="theme-muted font-bold uppercase tracking-wider text-[10px]">SFTP Port</span>
+                <span className="theme-heading font-mono font-bold">:{sftpPort}</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="theme-muted font-bold uppercase tracking-wider text-[10px]">Cipher Suite</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-mono font-bold text-[10px] bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-300 dark:border-emerald-800">
+                  AES-256-GCM
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="theme-muted font-bold uppercase tracking-wider text-[10px]">Zero-Trust Jails</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold text-[10px]">Active Chroot</span>
+              </div>
+            </div>
+
+            {onCloseMobile && (
+              <a
+                href="/client/login"
+                target="_blank"
+                className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading text-xs font-bold transition shadow-sm"
+              >
+                <span>Client Web Portal</span>
+                <IconExternal />
+              </a>
+            )}
+
+            <button
+              onClick={onOpenPasswordModal}
+              className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl border border-[var(--border-subtle)] hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/30 dark:hover:text-indigo-300 theme-heading text-xs font-bold transition shadow-sm"
+            >
+              <IconShield className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Rotate Admin Password</span>
+            </button>
+
+            <button
+              onClick={onOpenMfaModal}
+              className="flex items-center justify-between gap-2 w-full py-2 px-3 rounded-xl border border-[var(--border-subtle)] hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300 theme-heading text-xs font-bold transition shadow-sm"
+            >
+              <span className="flex items-center gap-2">
+                <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17"/>
+                </svg>
+                <span>Console 2FA</span>
+              </span>
+              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                adminTotpEnabled
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'bg-slate-100 theme-muted dark:bg-slate-800'
+              }`}>
+                {adminTotpEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <a
+              href="/logout"
+              className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border border-[var(--border-subtle)] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 theme-muted text-xs font-bold transition shadow-sm"
+            >
+              <IconSignOut />
+              <span>Sign Out of Console</span>
+            </a>
+          </div>
+        </>
+      );
+    }
+
+    function Sidebar(props) {
+      return (
+        <aside className="sidebar-glass w-64 flex-shrink-0 flex-col justify-between hidden lg:flex">
+          <SidebarInner {...props} />
+        </aside>
+      );
+    }
+
+    // =========================================================================
+    // HEADER COMPONENT (With Dynamic Segmented Tabs + Responsive Drawer Trigger)
+    // =========================================================================
+    function Header({ activeTab, onSelectTab, theme, onToggleTheme, totalTenants, activeSessionsCount, adminUsername, onOpenMobileMenu }) {
+      const titles = {
+        overview: 'Mission Control',
+        orgs: 'Organizations & Partner Channels',
+        tenants: 'Client Vaults',
+        sessions: 'Active Channels',
+        audit: 'Security Audit Log'
+      };
+
+      return (
+        <header className="header-glass sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-2 shadow-sm">
+          {/* Left: Hamburger (Mobile/Tablet < lg) + Breadcrumbs / Active Label */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Open Navigation Menu"
+              className="lg:hidden p-2 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading transition flex-shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+            </button>
+
+            <div className="flex items-center gap-2 text-xs font-semibold theme-muted min-w-0">
+              <span className="hidden 2xl:inline">OSI Enterprise</span>
+              <span className="hidden 2xl:inline text-slate-400">/</span>
+              <span className="hidden 2xl:inline">Vault Core</span>
+              <span className="hidden 2xl:inline text-slate-400">/</span>
+              <span className="theme-heading font-extrabold truncate">{titles[activeTab]}</span>
+            </div>
+            <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              100% OPERATIONAL
+            </span>
+          </div>
+
+          {/* Top Segmented Workspace Tab Switcher (Wide Laptop & Desktop xl+) */}
+          <div className="hidden xl:flex items-center p-1 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-[var(--border-subtle)] text-xs font-semibold shadow-inner flex-shrink-0">
+            <button
+              onClick={() => onSelectTab('overview')}
+              className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold whitespace-nowrap ${
+                activeTab === 'overview'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'theme-muted hover:theme-heading'
+              }`}
+            >
+              <IconMissionControl className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Mission Control</span>
+            </button>
+
+            <button
+              onClick={() => onSelectTab('tenants')}
+              className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold whitespace-nowrap ${
+                activeTab === 'tenants'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'theme-muted hover:theme-heading'
+              }`}
+            >
+              <IconUsers className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Client Vaults</span>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300">
+                {totalTenants}
+              </span>
+            </button>
+
+            <button
+              onClick={() => onSelectTab('sessions')}
+              className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold whitespace-nowrap ${
+                activeTab === 'sessions'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'theme-muted hover:theme-heading'
+              }`}
+            >
+              <IconChannels className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Channels</span>
+              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                activeSessionsCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+              }`}>
+                {activeSessionsCount}
+              </span>
+            </button>
+
+            <button
+              onClick={() => onSelectTab('audit')}
+              className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold whitespace-nowrap ${
+                activeTab === 'audit'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                  : 'theme-muted hover:theme-heading'
+              }`}
+            >
+              <IconAudit className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Audit Log</span>
+            </button>
+          </div>
+
+          {/* Top Right Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] text-xs font-bold">
+              <button
+                onClick={onToggleTheme}
+                title="Toggle Light / Dark Mode"
+                className="px-2 sm:px-2.5 py-1 rounded-lg transition flex items-center gap-1.5 font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm whitespace-nowrap"
+              >
+                {theme === 'enterprise' ? <IconSun /> : <IconMoon />}
+                <span className="hidden sm:inline capitalize">{theme === 'enterprise' ? 'Light' : 'Dark'}</span>
+              </button>
+            </div>
+
+            <a
+              href="/client/login"
+              target="_blank"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition theme-heading shadow-sm whitespace-nowrap"
+            >
+              <span>Client Web Portal</span>
+              <IconExternal />
+            </a>
+
+            <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-[var(--border-subtle)]">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center font-black text-xs text-white shadow-md shadow-indigo-600/30 flex-shrink-0 uppercase">
+                {(adminUsername || 'SA').slice(0, 2)}
+              </div>
+              <div className="hidden sm:block text-left text-xs leading-tight whitespace-nowrap">
+                <div className="font-extrabold theme-heading">{adminUsername || 'Super Admin'}</div>
+                <div className="text-[10px] theme-muted font-mono">ROOT OFFICER</div>
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    }
+
+    // =========================================================================
+    // VIEW 1: MISSION CONTROL (Executive Overview)
+    // =========================================================================
+    function ViewMissionControl({ data, tenants, logs, activeSessions, onNavigate }) {
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Top 4 Glowing Metric KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            {/* Card 1: Client Vaults */}
+            <div
+              onClick={() => onNavigate('tenants')}
+              className="glass-card rounded-2xl p-5 hover:border-indigo-400 cursor-pointer group relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+              <div className="flex items-center justify-between text-xs font-bold theme-muted uppercase tracking-wider">
+                <span>Client Vaults</span>
+                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-110 transition">
+                  <IconUsers className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tracking-tight theme-heading font-mono">{tenants.length}</span>
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  {tenants.filter(t => t.is_active).length}/{tenants.length} Active
+                </span>
+              </div>
+              <div className="mt-2 text-xs theme-muted flex items-center justify-between font-medium">
+                <span>Isolated Virtual Chroots</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold group-hover:underline">Manage &rarr;</span>
+              </div>
+            </div>
+
+            {/* Card 2: Vault Storage */}
+            <div className="glass-card rounded-2xl p-5 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-blue-500"></div>
+              <div className="flex items-center justify-between text-xs font-bold theme-muted uppercase tracking-wider">
+                <span>At-Rest Storage</span>
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+                  </svg>
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tracking-tight theme-heading font-mono">{data.total_storage_mb || 0}</span>
+                <span className="text-xs theme-muted font-bold">MB Used</span>
+              </div>
+              <div className="mt-2 text-xs theme-muted flex items-center gap-1.5 font-medium">
+                <span>AES-256-GCM AEAD Encrypted</span>
+              </div>
+            </div>
+
+            {/* Card 3: Active SFTP Sessions */}
+            <div
+              onClick={() => onNavigate('sessions')}
+              className="glass-card rounded-2xl p-5 hover:border-emerald-400 cursor-pointer group relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+              <div className="flex items-center justify-between text-xs font-bold theme-muted uppercase tracking-wider">
+                <span>Active SFTP Channels</span>
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition">
+                  <IconChannels className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tracking-tight theme-heading font-mono">{activeSessions.length}</span>
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  Port :{data.sftp_port}
+                </span>
+              </div>
+              <div className="mt-2 text-xs theme-muted flex items-center justify-between font-medium">
+                <span>Real-time Concurrency</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold group-hover:underline">Inspect &rarr;</span>
+              </div>
+            </div>
+
+            {/* Card 4: Defense Matrix */}
+            <div className="glass-card rounded-2xl p-5 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-rose-500"></div>
+              <div className="flex items-center justify-between text-xs font-bold theme-muted uppercase tracking-wider">
+                <span>Security Posture</span>
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <IconShield className="w-4 h-4 text-amber-500" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-2xl font-extrabold tracking-tight theme-heading font-mono">Strict MFA</span>
+                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                  Zero-Trust
+                </span>
+              </div>
+              <div className="mt-2 text-xs theme-muted flex items-center gap-1.5 font-medium">
+                <span>TOTP RFC 6238 • Fail2Ban CIDR</span>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Cryptographic Architecture & Core Defense Matrix */}
+          <div className="glass-card rounded-2xl p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <h2 className="text-base font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                  <IconShield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Cryptographic Architecture & Core Defense Matrix</span>
+                </h2>
+                <p className="text-xs theme-muted font-medium mt-0.5">Enterprise isolation rules, hardware-accelerated encryption, and access policies</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-gradient-to-r from-indigo-500/10 to-purple-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-300/60 dark:border-indigo-800">
+                FIPS 140-3 Compliant Ciphers
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-[var(--border-subtle)] space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chroot Sandboxing</div>
+                <div className="text-xs font-bold theme-heading">Zero Path Traversal</div>
+                <p className="text-[11px] theme-muted leading-relaxed">Every tenant is locked into their virtual chroot jail. System root and other client vaults are mathematically inaccessible.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-[var(--border-subtle)] space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">At-Rest Protection</div>
+                <div className="text-xs font-bold theme-heading">AES-256-GCM AEAD</div>
+                <p className="text-[11px] theme-muted leading-relaxed">Authenticated encryption with associated data. Files are ciphertext blobs on disk; decrypted only in volatile RAM streams.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-[var(--border-subtle)] space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Multi-Factor Auth</div>
+                <div className="text-xs font-bold theme-heading">RFC 6238 TOTP Tokens</div>
+                <p className="text-[11px] theme-muted leading-relaxed">Time-based one-time passwords for superuser RAM inspection and client web logins with hardware key compatibility.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-[var(--border-subtle)] space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Brute-Force Shield</div>
+                <div className="text-xs font-bold theme-heading">Fail2Ban CIDR Engine</div>
+                <p className="text-[11px] theme-muted leading-relaxed">Automatic rate limiting and temporary IP blacklisting after repeated failed authentication attempts.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Action Hub */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button
+              onClick={() => onNavigate('tenants')}
+              className="p-4 rounded-2xl glass-card hover:border-indigo-500 text-left transition group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center mb-3 shadow-md shadow-indigo-500/25 group-hover:scale-105 transition">
+                <IconPlus />
+              </div>
+              <div className="font-bold text-xs theme-heading">Onboard New Tenant</div>
+              <div className="text-[11px] theme-muted mt-1">Generate 48-hour cryptographically signed invite tokens</div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('sessions')}
+              className="p-4 rounded-2xl glass-card hover:border-emerald-500 text-left transition group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center mb-3 shadow-md shadow-emerald-500/25 group-hover:scale-105 transition">
+                <IconChannels />
+              </div>
+              <div className="font-bold text-xs theme-heading">Live SFTP Channels</div>
+              <div className="text-[11px] theme-muted mt-1">Inspect live socket connections and bandwidth concurrency</div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('audit')}
+              className="p-4 rounded-2xl glass-card hover:border-purple-500 text-left transition group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-600 text-white flex items-center justify-center mb-3 shadow-md shadow-purple-500/25 group-hover:scale-105 transition">
+                <IconAudit />
+              </div>
+              <div className="font-bold text-xs theme-heading">Compliance Audit Trail</div>
+              <div className="text-[11px] theme-muted mt-1">Export CSV and review SQLite WAL security event records</div>
+            </button>
+
+            <a
+              href="/client/login"
+              target="_blank"
+              className="p-4 rounded-2xl glass-card hover:border-sky-500 text-left transition group block"
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white flex items-center justify-center mb-3 shadow-md shadow-cyan-500/25 group-hover:scale-105 transition">
+                <IconExternal />
+              </div>
+              <div className="font-bold text-xs theme-heading">Client Web Explorer</div>
+              <div className="text-[11px] theme-muted mt-1">Open client file portal in a secure sandboxed tab</div>
+            </a>
+          </div>
+
+          {/* Recent Security Activity Stream Snapshot */}
+          <div className="glass-card rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between theme-table-header">
+              <div>
+                <h3 className="text-sm font-extrabold theme-heading">Recent Security Events</h3>
+                <p className="text-xs theme-muted font-medium">Live telemetry snapshot of administrative and tenant activities</p>
+              </div>
+              <button
+                onClick={() => onNavigate('audit')}
+                className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition flex items-center gap-1.5"
+              >
+                <span>View Full Audit Trail &rarr;</span>
+              </button>
+            </div>
+            
+            <div className="divide-y divide-[var(--border-subtle)] text-xs font-mono">
+              {logs.slice(0, 5).map((log, idx) => {
+                const isSuccess = log.action.includes('SUCCESS') || log.action.includes('UPLOAD') || log.action.includes('CREATED');
+                const isFail = log.action.includes('FAIL') || log.action.includes('DELETE') || log.action.includes('BLOCKED');
+                return (
+                  <div key={idx} className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
+                    <div className="flex items-center gap-3">
+                      <span className={`w-2 h-2 rounded-full ${isSuccess ? 'bg-emerald-500' : isFail ? 'bg-rose-500' : 'bg-slate-400'}`}></span>
+                      <span className="font-bold theme-heading text-xs">{log.action}</span>
+                      <span className="theme-muted text-[11px]">by {log.email || log.username || 'System'}</span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs theme-muted">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] text-[10px]">
+                        {log.ip_address || '127.0.0.1'}
+                      </span>
+                      <span className="text-[11px]">{log.created_at}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // VIEW 2: CLIENT VAULTS (Multi-Tenant Management)
+    // =========================================================================
+    function ViewClientVaults({ tenants, setTenants, plans = [], onOpenSecurityModal, addToast, copyTextSafely }) {
+      const [email, setEmail] = useState('');
+      const [organizationName, setOrganizationName] = useState('');
+      const [planTier, setPlanTier] = useState('starter');
+      const [planExpiresAt, setPlanExpiresAt] = useState('');
+      const [quota, setQuota] = useState(5);
+      const [isGenerating, setIsGenerating] = useState(false);
+      const [generatedInvite, setGeneratedInvite] = useState(null);
+      const [copied, setCopied] = useState(false);
+
+      const [searchQuery, setSearchQuery] = useState('');
+      const [statusFilter, setStatusFilter] = useState('all');
+      const [rowsPerPage, setRowsPerPage] = useState(10);
+      const [currentPage, setCurrentPage] = useState(1);
+
+      const selectedPlanSpec = useMemo(
+        () => plans.find(p => p.id === planTier) || { id: planTier, label: planTier, default_quota_gb: quota, max_connections: 10 },
+        [plans, planTier, quota]
+      );
+
+      const handlePlanSelect = (nextTier) => {
+        setPlanTier(nextTier);
+        const spec = plans.find(p => p.id === nextTier);
+        if (spec && nextTier !== 'custom') {
+          setQuota(spec.default_quota_gb);
+        }
+      };
+
+      // Invitation form submission
+      const handleGenerateInvite = async (e) => {
+        e.preventDefault();
+        if (!email.trim()) return;
+
+        setIsGenerating(true);
+        try {
+          const res = await fetch('/admin/api/invite', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: email.trim(),
+              quota_gb: parseFloat(quota),
+              organization_name: organizationName.trim(),
+              plan_tier: planTier,
+              plan_expires_at: planExpiresAt.trim()
+            })
+          });
+          const json = await res.json();
+          if (json.success) {
+            setGeneratedInvite(json.onboarding_url);
+            addToast(`Invitation link created for ${email}`, 'success');
+          } else {
+            addToast(json.error || 'Failed to create invite', 'error');
+          }
+        } catch (err) {
+          addToast('Network error while generating invite', 'error');
+        } finally {
+          setIsGenerating(false);
+        }
+      };
+
+      const handleCopyInvite = () => {
+        if (!generatedInvite) return;
+        if (copyTextSafely) {
+          copyTextSafely(generatedInvite, 'Onboarding URL copied to clipboard!');
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(generatedInvite);
+          addToast('Onboarding URL copied to clipboard!', 'success');
+        }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2200);
+      };
+
+      // Toggle tenant active/suspended status
+      const handleToggleStatus = async (tenantId, currentActive) => {
+        try {
+          const res = await fetch('/admin/api/tenant/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tenant_id: tenantId, is_active: !currentActive })
+          });
+          const json = await res.json();
+          if (json.success) {
+            setTenants(prev => prev.map(t => t.id === tenantId ? { ...t, is_active: currentActive ? 0 : 1 } : t));
+            addToast(`Tenant status updated successfully!`, 'success');
+          } else {
+            addToast('Failed to toggle status', 'error');
+          }
+        } catch (err) {
+          addToast('Network error while updating status', 'error');
+        }
+      };
+
+      // Filtered tenants by search query & status
+      const filteredTenants = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        return tenants.filter(t => {
+          const matchQuery = !q ||
+            (t.email && t.email.toLowerCase().includes(q)) ||
+            (t.username && t.username.toLowerCase().includes(q)) ||
+            (t.organization_name && t.organization_name.toLowerCase().includes(q)) ||
+            (t.plan_tier && t.plan_tier.toLowerCase().includes(q));
+          const matchStatus = statusFilter === 'all' || (statusFilter === 'active' && t.is_active) || (statusFilter === 'suspended' && !t.is_active);
+          return matchQuery && matchStatus;
+        });
+      }, [tenants, searchQuery, statusFilter]);
+
+      // Pagination calculations
+      const totalPages = Math.ceil(filteredTenants.length / rowsPerPage) || 1;
+      const validPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+      const displayedTenants = useMemo(() => {
+        const start = (validPage - 1) * rowsPerPage;
+        return filteredTenants.slice(start, start + rowsPerPage);
+      }, [filteredTenants, validPage, rowsPerPage]);
+
+      const pageNumbers = useMemo(() => {
+        const maxButtons = 5;
+        let start = Math.max(1, validPage - Math.floor(maxButtons / 2));
+        let end = Math.min(totalPages, start + maxButtons - 1);
+        if (end - start + 1 < maxButtons) {
+          start = Math.max(1, end - maxButtons + 1);
+        }
+        const pages = [];
+        for (let p = start; p <= end; p++) pages.push(p);
+        return { pages, start, end };
+      }, [validPage, totalPages]);
+
+      const startIdx = (validPage - 1) * rowsPerPage;
+      const endIdx = Math.min(startIdx + rowsPerPage, filteredTenants.length);
+
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Header Title Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                <span>Multi-Tenant Client Vaults</span>
+                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/10 to-purple-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  {tenants.length} Registered
+                </span>
+              </h1>
+              <p className="text-xs theme-muted font-medium mt-1">Manage isolated chroot sandboxes, storage quotas, and granular SFTP capabilities</p>
+            </div>
+          </div>
+
+          {/* Onboard New Client Tenant Panel */}
+          <div className="glass-card rounded-2xl p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div>
+                <h2 className="text-base font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xs font-black shadow-sm">
+                    +
+                  </span>
+                  <span>Onboard New Client Tenant</span>
+                </h2>
+                <p className="text-xs theme-muted mt-1 font-medium">
+                  Generates a cryptographically signed 48-hour onboarding invitation token with pre-allocated quota.
+                </p>
+              </div>
+
+              {/* Quick Preset Quota Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-semibold theme-muted mr-1">Presets:</span>
+                {[5, 25, 100, 500].map(gb => (
+                  <button
+                    key={gb}
+                    type="button"
+                    onClick={() => setQuota(gb)}
+                    className={`text-xs font-mono font-bold px-2.5 py-1 rounded-xl transition ${
+                      quota === gb
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'border border-[var(--border-subtle)] hover:border-indigo-400 theme-heading'
+                    }`}
+                  >
+                    {gb} GB
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form onSubmit={handleGenerateInvite} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+              <div className="md:col-span-4">
+                <label className="block text-xs font-bold theme-muted mb-1.5 uppercase tracking-wider">Client Email Address</label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/>
+                    </svg>
+                  </div>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="client@company.com"
+                    className="w-full pl-10 pr-4 py-2.5 theme-input rounded-xl text-xs font-semibold transition"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold theme-muted mb-1.5 uppercase tracking-wider">Organization</label>
+                <input
+                  type="text"
+                  value={organizationName}
+                  onChange={e => setOrganizationName(e.target.value)}
+                  placeholder="Acme Financial Corp"
+                  className="w-full px-3.5 py-2.5 theme-input rounded-xl text-xs font-semibold transition"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold theme-muted mb-1.5 uppercase tracking-wider">Paid SaaS Plan</label>
+                <select
+                  value={planTier}
+                  onChange={e => handlePlanSelect(e.target.value)}
+                  className="w-full px-3.5 py-2.5 theme-input rounded-xl text-xs font-bold transition"
+                >
+                  {plans.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} ({p.default_quota_gb} GB &bull; {p.max_connections === 0 ? 'Unlimited' : `${p.max_connections} conn`})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold theme-muted mb-1.5 uppercase tracking-wider">Quota (GB)</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="1"
+                    max="10000"
+                    value={quota}
+                    onChange={e => setQuota(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 theme-input rounded-xl text-xs font-mono font-bold transition"
+                  />
+                  <span className="absolute right-3 top-2.5 text-xs text-indigo-600 dark:text-indigo-400 font-extrabold">GB</span>
+                </div>
+              </div>
+
+              <div className="md:col-span-4">
+                <label className="block text-xs font-bold theme-muted mb-1.5 uppercase tracking-wider">Plan Expiry (Optional)</label>
+                <input
+                  type="date"
+                  value={planExpiresAt}
+                  onChange={e => setPlanExpiresAt(e.target.value)}
+                  className="w-full px-3.5 py-2.5 theme-input rounded-xl text-xs font-mono font-semibold transition"
+                />
+              </div>
+
+              <div className="md:col-span-4 flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-[var(--border-subtle)] text-[11px] font-semibold theme-muted">
+                <span className="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>
+                <span>Includes <strong className="theme-heading">{selectedPlanSpec.max_connections === 0 ? 'Unlimited concurrent SFTP' : `up to ${selectedPlanSpec.max_connections} concurrent SFTP`}</strong> channels</span>
+              </div>
+
+              <div className="md:col-span-4">
+                <button
+                  type="submit"
+                  disabled={isGenerating}
+                  className="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-700 hover:from-indigo-500 hover:to-purple-600 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2"
+                >
+                  <span>{isGenerating ? 'Generating...' : 'Generate Invitation Link'}</span>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                  </svg>
+                </button>
+              </div>
+            </form>
+
+            {/* Generated Invite URL Result Box */}
+            {generatedInvite && (
+              <div className="mt-4 p-4 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 transition">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <IconCheck />
+                    <span>Onboarding Invitation URL Created Successfully:</span>
+                  </span>
+                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-mono font-bold">Valid for 48 Hours</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={generatedInvite}
+                    className="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg whitespace-nowrap shadow-sm transition flex items-center gap-1.5"
+                  >
+                    <IconCopy />
+                    <span>{copied ? 'Copied!' : 'Copy Link'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Active Client Vaults Table */}
+          <div className="glass-card rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3 theme-table-header">
+              <div>
+                <h2 className="text-base font-extrabold theme-heading tracking-tight">Registered Client Vaults</h2>
+                <p className="text-xs theme-muted font-medium">Granular permissions, quota allocation, and IP whitelist policies</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Search Bar */}
+                <div className="relative w-full sm:w-64">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <IconSearch />
+                  </div>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                    placeholder="Search client or email..."
+                    className="w-full pl-9 pr-3 py-1.5 theme-input rounded-xl text-xs font-medium focus:outline-none"
+                  />
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] text-xs font-bold">
+                  <button
+                    onClick={() => { setStatusFilter('all'); setCurrentPage(1); }}
+                    className={`px-3 py-1 rounded-lg transition ${statusFilter === 'all' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'theme-muted hover:theme-heading'}`}
+                  >
+                    All ({tenants.length})
+                  </button>
+                  <button
+                    onClick={() => { setStatusFilter('active'); setCurrentPage(1); }}
+                    className={`px-3 py-1 rounded-lg transition ${statusFilter === 'active' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'theme-muted hover:theme-heading'}`}
+                  >
+                    Active
+                  </button>
+                  <button
+                    onClick={() => { setStatusFilter('suspended'); setCurrentPage(1); }}
+                    className={`px-3 py-1 rounded-lg transition ${statusFilter === 'suspended' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'theme-muted hover:theme-heading'}`}
+                  >
+                    Suspended
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="theme-table-header theme-muted font-bold uppercase tracking-wider text-[11px]">
+                    <th className="py-3.5 px-6">Client Identity</th>
+                    <th className="py-3.5 px-6">Allocated Quota</th>
+                    <th className="py-3.5 px-6">2FA (TOTP)</th>
+                    <th className="py-3.5 px-6">IP Whitelist</th>
+                    <th className="py-3.5 px-6 min-w-[220px]">Capabilities</th>
+                    <th className="py-3.5 px-6">Status</th>
+                    <th className="py-3.5 px-6 text-right min-w-[200px]">Security Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {displayedTenants.map(t => {
+                    const quotaBytes = t.quota_bytes || 0;
+                    const quotaGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(1);
+                    const usedBytes = t.used_bytes || 0;
+                    const usedMb = t.used_mb !== undefined ? t.used_mb : (usedBytes / (1024 * 1024)).toFixed(2);
+                    const usedPct = quotaBytes > 0 ? Math.min(100, Math.max(0, Math.round((usedBytes / quotaBytes) * 100))) : 0;
+                    const perms = t.permissions || {};
+                    return (
+                      <tr key={t.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
+                        {/* Identity with Unique Colorful Gradient Avatar */}
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${getAvatarGradient(t.id, t.username)} flex items-center justify-center font-extrabold text-xs text-white shadow-md`}>
+                              {getAvatarInitials(t.username)}
+                            </div>
+                            <div>
+                              <div className="font-bold theme-heading text-xs sm:text-sm flex items-center gap-2 flex-wrap">
+                                <span>{t.email}</span>
+                                <span className={`text-[10px] font-mono font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                                  t.plan_tier === 'enterprise'
+                                    ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                                    : t.plan_tier === 'business'
+                                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                                    : 'bg-slate-100 dark:bg-slate-800 theme-muted border-[var(--border-subtle)]'
+                                }`}>
+                                  {t.plan_tier || 'starter'}
+                                </span>
+                              </div>
+                              <div className="theme-muted font-mono text-[11px] flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                <span>@{t.username}</span>
+                                {t.organization_name && (
+                                  <>
+                                    <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+                                    <span className="font-sans font-semibold text-indigo-600 dark:text-indigo-400">{t.organization_name}</span>
+                                  </>
+                                )}
+                                <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+                                <span>{t.max_connections === 0 ? 'Unlimited conn' : `${t.max_connections || 5} conn`}</span>
+                                {t.plan_expires_at && (
+                                  <>
+                                    <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+                                    <span className="text-amber-600 dark:text-amber-400">Exp {t.plan_expires_at}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Real Quota Progress */}
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-mono font-bold theme-heading">{usedMb} MB <span className="theme-muted font-normal">/ {quotaGb} GB</span></span>
+                            <span className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">{usedPct}%</span>
+                          </div>
+                          <div className="w-32 bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden border border-[var(--border-subtle)] mt-1.5">
+                            <div className="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-500" style={{ width: `${usedPct}%` }}></div>
+                          </div>
+                        </td>
+
+                        {/* 2FA Status */}
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          {t.totp_enabled ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-[11px] whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                              Enforced (RFC 6238)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold text-[11px] whitespace-nowrap">
+                              Pending
+                            </span>
+                          )}
+                        </td>
+
+                        {/* IP Whitelist */}
+                        <td className="py-4 px-6 font-mono text-[11px] whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] font-semibold text-slate-700 dark:text-slate-300">
+                            {t.allowed_ips || '*'}
+                          </span>
+                        </td>
+
+                        {/* Capabilities */}
+                        <td className="py-4 px-6 min-w-[220px]">
+                          <div className="flex flex-wrap gap-1 items-center">
+                            {Object.entries(perms).filter(([_, v]) => v).map(([k]) => (
+                              <span key={k} className="px-2 py-0.5 rounded-md bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-mono text-[10px] font-bold border border-indigo-200/60 dark:border-indigo-800/60 shadow-xs">
+                                {k}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          {t.is_active ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] border border-emerald-200 dark:border-emerald-800">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              Operational
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold text-[11px] border border-rose-200 dark:border-rose-800">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                              Suspended
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="py-4 px-6 text-right whitespace-nowrap space-x-2">
+                          <button
+                            onClick={() => onOpenSecurityModal(t)}
+                            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading text-xs font-bold transition inline-flex items-center gap-1"
+                          >
+                            <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                            <span>Rules</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleToggleStatus(t.id, t.is_active)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${
+                              t.is_active
+                                ? 'border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300'
+                                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300'
+                            }`}
+                          >
+                            {t.is_active ? 'Suspend' : 'Activate'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {displayedTenants.length === 0 && (
+                    <tr>
+                      <td colSpan="7" className="py-10 text-center theme-muted font-bold text-xs">
+                        No client vaults matching your query.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Registered Client Vaults Pagination Footer */}
+            <div className="px-4 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs theme-muted">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span className="font-medium">
+                  {filteredTenants.length === 0
+                    ? 'No matching client vaults'
+                    : `Showing ${startIdx + 1} to ${endIdx} of ${filteredTenants.length} clients ${filteredTenants.length !== tenants.length ? `(filtered from ${tenants.length} total)` : ''}`}
+                </span>
+                <div className="flex items-center gap-1.5 sm:pl-3 sm:border-l border-[var(--border-subtle)]">
+                  <span className="text-[11px] font-semibold">Rows:</span>
+                  <select
+                    value={rowsPerPage}
+                    onChange={e => { setRowsPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                    className="py-1 px-2 rounded-lg theme-input text-xs font-bold focus:outline-none"
+                  >
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Prev / Next & Page Number Controls */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  disabled={validPage === 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className={`px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold transition flex items-center gap-1 ${
+                    validPage === 1 ? 'opacity-40 cursor-not-allowed theme-muted' : 'hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading'
+                  }`}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  <span>Previous</span>
+                </button>
+
+                {pageNumbers.start > 1 && (
+                  <React.Fragment>
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      className="min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold border border-[var(--border-subtle)] hover:bg-slate-100 theme-muted"
+                    >
+                      1
+                    </button>
+                    {pageNumbers.start > 2 && <span className="px-1 text-xs theme-muted">...</span>}
+                  </React.Fragment>
+                )}
+
+                {pageNumbers.pages.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setCurrentPage(p)}
+                    className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${
+                      p === validPage
+                        ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm'
+                        : 'border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 theme-muted hover:theme-heading'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                {pageNumbers.end < totalPages && (
+                  <React.Fragment>
+                    {pageNumbers.end < totalPages - 1 && <span className="px-1 text-xs theme-muted">...</span>}
+                    <button
+                      onClick={() => setCurrentPage(totalPages)}
+                      className="min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold border border-[var(--border-subtle)] hover:bg-slate-100 theme-muted"
+                    >
+                      {totalPages}
+                    </button>
+                  </React.Fragment>
+                )}
+
+                <button
+                  disabled={validPage === totalPages || totalPages === 0}
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className={`px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold transition flex items-center gap-1 ${
+                    validPage === totalPages || totalPages === 0
+                      ? 'opacity-40 cursor-not-allowed theme-muted'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading'
+                  }`}
+                >
+                  <span>Next</span>
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // VIEW 3: ACTIVE CHANNELS (Real-time Live Sockets)
+    // =========================================================================
+    function ViewActiveChannels({ activeSessions, setActiveSessions, onRefresh, sftpPort, addToast, copyTextSafely }) {
+      const [isRefreshing, setIsRefreshing] = useState(false);
+      const [kickingId, setKickingId] = useState(null);
+
+      const handleRefresh = async () => {
+        setIsRefreshing(true);
+        try {
+          if (onRefresh) {
+            await onRefresh(true);
+          } else {
+            window.location.reload();
+          }
+        } finally {
+          setIsRefreshing(false);
+        }
+      };
+
+      const handleKickSession = async (sessionId, username) => {
+        if (!sessionId) return;
+        setKickingId(sessionId);
+        try {
+          const res = await fetch('/admin/api/session/kick', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sessionId })
+          });
+          const json = await res.json();
+          if (json.success) {
+            if (setActiveSessions) {
+              setActiveSessions(prev => prev.filter(s => s.session_id !== sessionId));
+            }
+            addToast(`Disconnected session for @${username}`, 'success');
+            if (onRefresh) await onRefresh(false);
+          } else {
+            addToast(json.error || 'Failed to disconnect session', 'error');
+          }
+        } catch (_) {
+          addToast('Network error disconnecting session', 'error');
+        } finally {
+          setKickingId(null);
+        }
+      };
+
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* View Title */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                <span>Active SFTP Channels & Connections</span>
+                <span className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
+                  activeSessions.length > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 dark:bg-slate-800 theme-muted'
+                }`}>
+                  {activeSessions.length} Live Socket(s)
+                </span>
+              </h1>
+              <p className="text-xs theme-muted font-medium mt-1">Real-time concurrent SFTP network sessions running on port :{sftpPort}</p>
+            </div>
+
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="px-3.5 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition flex items-center gap-1.5 theme-heading"
+            >
+              <svg className={`w-3.5 h-3.5 text-slate-400 ${isRefreshing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>{isRefreshing ? 'Syncing...' : 'Refresh Connections'}</span>
+            </button>
+          </div>
+
+          {activeSessions.length > 0 ? (
+            <div className="glass-card rounded-2xl overflow-hidden border-emerald-300 dark:border-emerald-800">
+              <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-emerald-50/50 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                  <h2 className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 tracking-wide uppercase">Real-Time Connected SFTP Sessions</h2>
+                </div>
+                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
+                  {activeSessions.length} Active Connection(s)
+                </span>
+              </div>
+
+              <div className="overflow-x-auto custom-scrollbar">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="theme-table-header theme-muted font-bold uppercase tracking-wider text-[11px]">
+                      <th className="py-3.5 px-6">Tenant Account</th>
+                      <th className="py-3.5 px-6">Peer IP Address</th>
+                      <th className="py-3.5 px-6">Auth Protocol</th>
+                      <th className="py-3.5 px-6">Connected Since</th>
+                      <th className="py-3.5 px-6 text-right">Uptime</th>
+                      <th className="py-3.5 px-6 text-right">Control</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
+                    {activeSessions.map((sess, idx) => (
+                      <tr key={sess.session_id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                        <td className="py-3.5 px-6 font-bold theme-heading flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                          {sess.username}
+                        </td>
+                        <td className="py-3.5 px-6 theme-body">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] font-bold">
+                            {sess.ip_address}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-6">
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-bold">
+                            {sess.auth_method}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-6 theme-muted">{sess.formatted_time}</td>
+                        <td className="py-3.5 px-6 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                          {sess.duration_seconds}s
+                        </td>
+                        <td className="py-3.5 px-6 text-right font-sans">
+                          <button
+                            onClick={() => handleKickSession(sess.session_id, sess.username)}
+                            disabled={kickingId === sess.session_id}
+                            className="px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition"
+                          >
+                            {kickingId === sess.session_id ? 'Closing...' : 'Disconnect'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card rounded-2xl p-8 sm:p-12 text-center space-y-5">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/30 text-emerald-500 mx-auto flex items-center justify-center relative">
+                <span className="absolute inset-0 rounded-2xl bg-emerald-500/10 pulse-radar pointer-events-none"></span>
+                <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+              </div>
+
+              <div className="max-w-md mx-auto space-y-1.5">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <h3 className="text-base font-extrabold theme-heading">SFTP Core Gateway Active (Port :{sftpPort})</h3>
+                </div>
+                <p className="text-xs theme-muted leading-relaxed">
+                  0 active client channels currently connected. When tenants connect via FileZilla, WinSCP, Cyberduck, or OpenSSH, their live encrypted socket tunnels and bandwidth metrics will stream here in real time.
+                </p>
+              </div>
+
+              {/* Quick CLI Connect Box */}
+              <div className="max-w-md mx-auto p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left text-xs shadow-inner">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider theme-muted mb-0.5">Quick Terminal Command</div>
+                  <code className="font-mono text-indigo-600 dark:text-indigo-400 font-bold break-all">
+                    sftp -P {sftpPort} username@localhost
+                  </code>
+                </div>
+                <button
+                  onClick={() => {
+                    const cmd = `sftp -P ${sftpPort} username@localhost`;
+                    if (copyTextSafely) {
+                      copyTextSafely(cmd, 'CLI command copied!');
+                    } else if (navigator.clipboard) {
+                      navigator.clipboard.writeText(cmd);
+                      addToast('CLI command copied!');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800 text-xs font-bold theme-heading transition flex items-center gap-1"
+                >
+                  <IconCopy />
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // VIEW 4: SECURITY AUDIT LOG (Compliance & Dynamic Pagination)
+    // =========================================================================
+    function ViewAuditLog({ logs, addToast }) {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [rowsPerPage, setRowsPerPage] = useState(10);
+      const [currentPage, setCurrentPage] = useState(1);
+      const [chainReport, setChainReport] = useState(null);
+      const [verifyingChain, setVerifyingChain] = useState(false);
+
+      const handleVerifyChain = async () => {
+        setVerifyingChain(true);
+        try {
+          const res = await fetch('/admin/api/audit-logs/verify');
+          const json = await res.json();
+          if (json.success) {
+            setChainReport(json);
+            if (addToast) {
+              addToast(
+                json.valid
+                  ? `Cryptographic chain verified (${json.verified_entries} records intact)`
+                  : `Audit tamper detected at log #${json.broken_log_id}!`,
+                json.valid ? 'success' : 'error'
+              );
+            }
+          } else if (addToast) {
+            addToast(json.error || 'Verification failed', 'error');
+          }
+        } catch (_) {
+          if (addToast) addToast('Network error verifying audit chain', 'error');
+        } finally {
+          setVerifyingChain(false);
+        }
+      };
+
+      // Filtered logs
+      const filteredLogs = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) return logs;
+        return logs.filter(log => {
+          return (
+            (log.action && log.action.toLowerCase().includes(q)) ||
+            (log.email && log.email.toLowerCase().includes(q)) ||
+            (log.username && log.username.toLowerCase().includes(q)) ||
+            (log.ip_address && log.ip_address.toLowerCase().includes(q)) ||
+            (log.details && log.details.toLowerCase().includes(q))
+          );
+        });
+      }, [logs, searchQuery]);
+
+      // Total pages & Slices
+      const totalPages = Math.ceil(filteredLogs.length / rowsPerPage) || 1;
+      const validPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+      const displayedLogs = useMemo(() => {
+        const start = (validPage - 1) * rowsPerPage;
+        return filteredLogs.slice(start, start + rowsPerPage);
+      }, [filteredLogs, validPage, rowsPerPage]);
+
+      // Sliding Window Page Numbers
+      const pageNumbers = useMemo(() => {
+        const maxButtons = 5;
+        let start = Math.max(1, validPage - Math.floor(maxButtons / 2));
+        let end = Math.min(totalPages, start + maxButtons - 1);
+        if (end - start + 1 < maxButtons) {
+          start = Math.max(1, end - maxButtons + 1);
+        }
+        const pages = [];
+        for (let p = start; p <= end; p++) pages.push(p);
+        return { pages, start, end };
+      }, [validPage, totalPages]);
+
+      const startIdx = (validPage - 1) * rowsPerPage;
+      const endIdx = Math.min(startIdx + rowsPerPage, filteredLogs.length);
+
+      return (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Header Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                <span>Security Audit & Compliance Center</span>
+                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 theme-muted">
+                  {logs.length} Total Records
+                </span>
+              </h1>
+              <p className="text-xs theme-muted font-medium mt-1">Real-time SQLite WAL security event records, authentication attempts, and file operations</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleVerifyChain}
+                disabled={verifyingChain}
+                className="px-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-bold text-indigo-700 dark:text-indigo-300 transition inline-flex items-center gap-2 shadow-sm"
+              >
+                <IconShield className="w-4 h-4" />
+                <span>{verifyingChain ? 'Verifying...' : 'Verify Log Chain'}</span>
+              </button>
+
+              <a
+                href="/admin/api/audit-logs/export.csv"
+                className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition inline-flex items-center gap-2 theme-heading shadow-sm"
+              >
+                <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                <span>Export Compliance CSV</span>
+              </a>
+            </div>
+          </div>
+
+          {chainReport && (
+            <div className={`glass-card rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs border ${
+              chainReport.valid
+                ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200'
+                : 'border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200'
+            }`}>
+              <div className="font-bold flex items-center gap-2">
+                <span className={`w-2.5 h-2.5 rounded-full ${chainReport.valid ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+                <span>
+                  {chainReport.valid
+                    ? `Audit Integrity Verified: ${chainReport.verified_entries} SHA-256 chained records valid (${chainReport.legacy_entries || 0} legacy).`
+                    : `Tamper Alert at Log #${chainReport.broken_log_id}: ${chainReport.reason}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChainReport(null)}
+                className="font-bold opacity-75 hover:opacity-100 underline text-left sm:text-right"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* Audit Log Table Panel */}
+          <div className="glass-card rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3 theme-table-header">
+              <div>
+                <h2 className="text-base font-extrabold theme-heading tracking-tight">Security Event Trail</h2>
+                <p className="text-xs theme-muted font-medium">Real-time filterable log with client-side sliding window pagination</p>
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative w-full sm:w-72">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <IconSearch />
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                  placeholder="Search action, IP, account..."
+                  className="w-full pl-9 pr-3 py-1.5 theme-input rounded-xl text-xs font-medium focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="theme-table-header theme-muted font-bold uppercase tracking-wider text-[11px]">
+                    <th className="py-3.5 px-6">Event Type</th>
+                    <th className="py-3.5 px-6">Target Identity</th>
+                    <th className="py-3.5 px-6">Client IP</th>
+                    <th className="py-3.5 px-6">Activity Details</th>
+                    <th className="py-3.5 px-6 text-right">Timestamp (UTC)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {displayedLogs.map((log, idx) => {
+                    const isSuccess = log.action.includes('SUCCESS') || log.action.includes('UPLOAD') || log.action.includes('CREATED');
+                    const isFail = log.action.includes('FAIL') || log.action.includes('DELETE') || log.action.includes('BLOCKED');
+                    return (
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
+                        <td className="py-3.5 px-6 whitespace-nowrap">
+                          {isSuccess ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              {log.action}
+                            </span>
+                          ) : isFail ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-mono text-[10px] font-bold border border-rose-200 dark:border-rose-800">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                              {log.action}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px] font-bold border border-[var(--border-subtle)]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                              {log.action}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-6 font-bold theme-heading whitespace-nowrap">
+                          {log.email || log.username || 'System Engine'}
+                        </td>
+                        <td className="py-3.5 px-6 font-mono theme-muted whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-[var(--border-subtle)] font-bold text-[11px]">
+                            {log.ip_address || '127.0.0.1'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-6 theme-body max-w-md truncate font-medium text-xs" title={log.details}>
+                          {log.details || '-'}
+                        </td>
+                        <td className="py-3.5 px-6 text-right font-mono theme-muted whitespace-nowrap text-[11px]">
+                          {log.created_at}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {displayedLogs.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="py-10 text-center theme-muted font-bold text-xs">
+                        No security events matching your filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="px-4 sm:px-6 py-3.5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs theme-muted">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span className="font-medium">
+                  {filteredLogs.length === 0
+                    ? 'No matching audit records'
+                    : `Showing ${startIdx + 1} to ${endIdx} of ${filteredLogs.length} entries ${filteredLogs.length !== logs.length ? `(filtered from ${logs.length} total)` : ''}`}
+                </span>
+                <div className="flex items-center gap-1.5 sm:pl-3 sm:border-l border-[var(--border-subtle)]">
+                  <span className="text-[11px] font-semibold">Rows:</span>
+                  <select
+                    value={rowsPerPage}
+                    onChange={e => { setRowsPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                    className="py-1 px-2 rounded-lg theme-input text-xs font-bold focus:outline-none"
+                  >
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Prev / Next & Page Buttons */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  disabled={validPage === 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className={`px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold transition flex items-center gap-1 ${
+                    validPage === 1 ? 'opacity-40 cursor-not-allowed theme-muted' : 'hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading'
+                  }`}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  <span>Previous</span>
+                </button>
+
+                {pageNumbers.start > 1 && (
+                  <React.Fragment>
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      className="min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold border border-[var(--border-subtle)] hover:bg-slate-100 theme-muted"
+                    >
+                      1
+                    </button>
+                    {pageNumbers.start > 2 && <span className="px-1 text-xs theme-muted">...</span>}
+                  </React.Fragment>
+                )}
+
+                {pageNumbers.pages.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setCurrentPage(p)}
+                    className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center ${
+                      p === validPage
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 theme-muted hover:theme-heading'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+
+                {pageNumbers.end < totalPages && (
+                  <React.Fragment>
+                    {pageNumbers.end < totalPages - 1 && <span className="px-1 text-xs theme-muted">...</span>}
+                    <button
+                      onClick={() => setCurrentPage(totalPages)}
+                      className="min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold border border-[var(--border-subtle)] hover:bg-slate-100 theme-muted"
+                    >
+                      {totalPages}
+                    </button>
+                  </React.Fragment>
+                )}
+
+                <button
+                  disabled={validPage === totalPages || totalPages === 0}
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className={`px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold transition flex items-center gap-1 ${
+                    validPage === totalPages || totalPages === 0
+                      ? 'opacity-40 cursor-not-allowed theme-muted'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800 theme-heading'
+                  }`}
+                >
+                  <span>Next</span>
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MODAL: SECURITY & ACCESS POLICIES
+    // =========================================================================
+    function SecurityModal({ tenant, plans = [], onDeleted, onClose, addToast }) {
+      const [allowedIps, setAllowedIps] = useState(tenant.allowed_ips || '*');
+      const [webhookUrl, setWebhookUrl] = useState(tenant.webhook_url || '');
+      const [quotaGb, setQuotaGb] = useState(((tenant.quota_bytes || 0) / (1024 * 1024 * 1024)).toFixed(1));
+      const [organizationName, setOrganizationName] = useState(tenant.organization_name || '');
+      const [planTier, setPlanTier] = useState(tenant.plan_tier || 'starter');
+      const [maxConnections, setMaxConnections] = useState(tenant.max_connections ?? 5);
+      const [planExpiresAt, setPlanExpiresAt] = useState(tenant.plan_expires_at || '');
+      const [perms, setPerms] = useState({
+        upload: tenant.permissions?.upload !== false,
+        download: tenant.permissions?.download !== false,
+        delete: tenant.permissions?.delete !== false,
+        rename: tenant.permissions?.rename !== false,
+        mkdir: tenant.permissions?.mkdir !== false,
+      });
+      const [isSaving, setIsSaving] = useState(false);
+      const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+      const [purgeFiles, setPurgeFiles] = useState(false);
+      const [isDeleting, setIsDeleting] = useState(false);
+
+      const handlePlanTierChange = (nextTier) => {
+        setPlanTier(nextTier);
+        const spec = plans.find(p => p.id === nextTier);
+        if (spec && nextTier !== 'custom') {
+          setQuotaGb(String(spec.default_quota_gb));
+          setMaxConnections(spec.max_connections);
+        }
+      };
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        setIsSaving(true);
+        const parsedQuotaGb = parseFloat(quotaGb);
+        const parsedMaxConn = parseInt(maxConnections, 10);
+        try {
+          const res = await fetch('/admin/api/tenant/security', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tenant_id: tenant.id,
+              allowed_ips: allowedIps,
+              webhook_url: webhookUrl,
+              permissions: perms,
+              quota_gb: isNaN(parsedQuotaGb) ? null : parsedQuotaGb,
+              organization_name: organizationName.trim(),
+              plan_tier: planTier,
+              max_connections: isNaN(parsedMaxConn) ? null : parsedMaxConn,
+              plan_expires_at: planExpiresAt.trim()
+            })
+          });
+          const json = await res.json();
+          if (json.success) {
+            addToast('Security policy & SaaS plan saved and enforced!', 'success');
+            tenant.allowed_ips = allowedIps;
+            tenant.webhook_url = webhookUrl;
+            tenant.permissions = perms;
+            tenant.organization_name = organizationName.trim();
+            tenant.plan_tier = planTier;
+            if (!isNaN(parsedMaxConn) && parsedMaxConn >= 0) {
+              tenant.max_connections = parsedMaxConn;
+            }
+            tenant.plan_expires_at = planExpiresAt.trim();
+            if (!isNaN(parsedQuotaGb) && parsedQuotaGb >= 0) {
+              tenant.quota_bytes = Math.round(parsedQuotaGb * 1024 * 1024 * 1024);
+            }
+            onClose();
+          } else {
+            addToast(json.error || 'Failed to save rules', 'error');
+          }
+        } catch (err) {
+          addToast('Network error while saving security rules', 'error');
+        } finally {
+          setIsSaving(false);
+        }
+      };
+
+      const handleDeleteTenant = async () => {
+        setIsDeleting(true);
+        try {
+          const res = await fetch('/admin/api/tenant/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tenant_id: tenant.id, purge_files: purgeFiles })
+          });
+          const json = await res.json();
+          if (json.success) {
+            addToast(`Tenant @${tenant.username} decommissioned`, 'success');
+            if (onDeleted) onDeleted(tenant.id);
+            onClose();
+          } else {
+            addToast(json.error || 'Failed to delete tenant', 'error');
+          }
+        } catch (_) {
+          addToast('Network error deleting tenant', 'error');
+        } finally {
+          setIsDeleting(false);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
+          <div className="glass-card rounded-2xl p-6 sm:p-7 max-w-2xl w-full shadow-2xl space-y-5 border border-indigo-500/20 my-auto">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <h3 className="text-base font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                  <IconShield className="w-4 h-4 text-indigo-500" />
+                  <span>Security, SaaS Plan & Access Policy</span>
+                </h3>
+                <p className="text-xs theme-muted font-semibold">Account: <span className="text-indigo-600 font-mono font-bold">@{tenant.username}</span></p>
+              </div>
+              <button
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition font-bold text-sm"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Organization / Company</label>
+                  <input
+                    type="text"
+                    value={organizationName}
+                    onChange={e => setOrganizationName(e.target.value)}
+                    placeholder="Client Organization"
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Paid SaaS Plan Tier</label>
+                  <select
+                    value={planTier}
+                    onChange={e => handlePlanTierChange(e.target.value)}
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-bold"
+                  >
+                    {plans.map(p => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">
+                    Allowed IP Restrictions
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={allowedIps}
+                    onChange={e => setAllowedIps(e.target.value)}
+                    placeholder="*"
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">
+                    Quota (GB)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    max="10000"
+                    required
+                    value={quotaGb}
+                    onChange={e => setQuotaGb(e.target.value)}
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">
+                    Max Conn (0 = Unlim)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="500"
+                    required
+                    value={maxConnections}
+                    onChange={e => setMaxConnections(e.target.value)}
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-mono font-bold"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] theme-muted -mt-2 font-medium">
+                Use <code className="theme-heading font-bold">*</code> for any IP, or CIDRs like <code className="theme-heading font-bold">192.168.1.0/24, 10.0.0.5</code>.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">
+                    Subscription Expiry (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={planExpiresAt}
+                    onChange={e => setPlanExpiresAt(e.target.value)}
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-mono font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">
+                    Event Webhook URL
+                  </label>
+                  <input
+                    type="url"
+                    value={webhookUrl}
+                    onChange={e => setWebhookUrl(e.target.value)}
+                    placeholder="https://api.company.com/webhook"
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-2">
+                  Granular SFTP Capabilities & Permissions
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {['upload', 'download', 'delete', 'rename', 'mkdir'].map(p => (
+                    <label key={p} className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition">
+                      <input
+                        type="checkbox"
+                        checked={perms[p] || false}
+                        onChange={e => setPerms(prev => ({ ...prev, [p]: e.target.checked }))}
+                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span className="text-xs font-bold theme-body capitalize">{p}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {confirmDeleteOpen && (
+                <div className="p-3.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/30 space-y-2.5">
+                  <div className="text-xs font-extrabold text-rose-800 dark:text-rose-200">
+                    Decommission Vault @{tenant.username}? This kicks active sessions and removes portal/SFTP access.
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={purgeFiles}
+                      onChange={e => setPurgeFiles(e.target.checked)}
+                      className="w-4 h-4 rounded text-rose-600"
+                    />
+                    <span>Also permanently wipe encrypted vault directory from storage</span>
+                  </label>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleDeleteTenant}
+                      disabled={isDeleting}
+                      className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition"
+                    >
+                      {isDeleting ? 'Deleting...' : 'Confirm Delete Vault'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteOpen(false)}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-bold theme-heading"
+                    >
+                      Keep Vault
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(v => !v)}
+                  className="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-bold transition"
+                >
+                  Decommission Vault
+                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 text-xs font-bold transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs rounded-xl font-bold transition shadow-md shadow-indigo-600/20"
+                  >
+                    {isSaving ? 'Saving...' : 'Save Security Policy'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MODAL: ROTATE WEB SUPER ADMIN MASTER PASSWORD
+    // =========================================================================
+    function PasswordModal({ adminUsername, onClose, onSuccess, addToast }) {
+      const [currentPassword, setCurrentPassword] = useState('');
+      const [newPassword, setNewPassword] = useState('');
+      const [confirmPassword, setConfirmPassword] = useState('');
+      const [isSaving, setIsSaving] = useState(false);
+
+      const handleChangePassword = async (e) => {
+        e.preventDefault();
+        if (newPassword.length < 8) {
+          addToast('New password must be at least 8 characters.', 'error');
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          addToast('New passwords do not match.', 'error');
+          return;
+        }
+        setIsSaving(true);
+        try {
+          const res = await fetch('/admin/api/change-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              current_password: currentPassword,
+              new_password: newPassword
+            })
+          });
+          const json = await res.json();
+          if (json.success) {
+            addToast(`Master password updated for '${adminUsername}'!`, 'success');
+            if (onSuccess) onSuccess();
+            onClose();
+          } else {
+            addToast(json.error || 'Failed to update password', 'error');
+          }
+        } catch (err) {
+          addToast('Network error rotating password', 'error');
+        } finally {
+          setIsSaving(false);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
+          <div className="glass-card rounded-2xl p-5 sm:p-7 max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl space-y-5 border border-indigo-500/20">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <h3 className="text-base font-extrabold theme-heading tracking-tight flex items-center gap-2">
+                  <IconShield className="w-4 h-4 text-indigo-500" />
+                  <span>Rotate Master Admin Password</span>
+                </h3>
+                <p className="text-xs theme-muted font-semibold">Officer: <span className="text-indigo-600 font-mono font-bold">@{adminUsername}</span></p>
+              </div>
+              <button
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition font-bold text-sm"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Current Master Password</label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={e => setCurrentPassword(e.target.value)}
+                  className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">New Master Password (min 8 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Confirm New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-semibold"
+                />
+              </div>
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-slate-100 text-xs font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs rounded-xl font-bold transition shadow-md shadow-indigo-600/20"
+                >
+                  {isSaving ? 'Updating...' : 'Update Master Password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MODAL: OPTIONAL WEB SUPER ADMIN CONSOLE 2FA (TOTP RFC 6238)
+    // =========================================================================
+    function AdminMfaModal({ enabled, onClose, onUpdated, copyTextSafely, addToast }) {
+      const [setupData, setSetupData] = useState(null);
+      const [totpCode, setTotpCode] = useState('');
+      const [isBusy, setIsBusy] = useState(false);
+
+      const handleStartSetup = async () => {
+        setIsBusy(true);
+        try {
+          const res = await fetch('/admin/api/mfa/setup', { method: 'POST' });
+          const json = await res.json();
+          if (json.success) {
+            setSetupData(json);
+          } else {
+            addToast(json.error || 'Failed to initialize 2FA', 'error');
+          }
+        } catch (_) {
+          addToast('Network error initializing 2FA', 'error');
+        } finally {
+          setIsBusy(false);
+        }
+      };
+
+      const handleEnableMfa = async (e) => {
+        e.preventDefault();
+        if (!setupData || !totpCode.trim()) return;
+        setIsBusy(true);
+        try {
+          const res = await fetch('/admin/api/mfa/enable', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ totp_secret: setupData.totp_secret, totp_code: totpCode.trim() })
+          });
+          const json = await res.json();
+          if (json.success) {
+            addToast('Console 2FA enabled!', 'success');
+            if (onUpdated) onUpdated(true);
+            onClose();
+          } else {
+            addToast(json.error || 'Invalid 2FA verification code', 'error');
+          }
+        } catch (_) {
+          addToast('Network error enabling 2FA', 'error');
+        } finally {
+          setIsBusy(false);
+        }
+      };
+
+      const handleDisableMfa = async () => {
+        setIsBusy(true);
+        try {
+          const res = await fetch('/admin/api/mfa/disable', { method: 'POST' });
+          const json = await res.json();
+          if (json.success) {
+            addToast('Console 2FA disabled.', 'success');
+            if (onUpdated) onUpdated(false);
+            onClose();
+          } else {
+            addToast(json.error || 'Failed to disable 2FA', 'error');
+          }
+        } catch (_) {
+          addToast('Network error disabling 2FA', 'error');
+        } finally {
+          setIsBusy(false);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
+          <div className="glass-card rounded-2xl p-5 sm:p-7 max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl space-y-5 border border-emerald-500/20">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+              <div>
+                <h3 className="text-base font-extrabold theme-heading tracking-tight">Console Authenticator 2FA</h3>
+                <p className="text-xs theme-muted font-semibold">RFC 6238 TOTP protection for Web Admin login</p>
+              </div>
+              <button
+                onClick={onClose}
+                className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition font-bold text-sm"
+              >
+                &times;
+              </button>
+            </div>
+
+            {enabled ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  Admin Console 2FA is active. Sign-ins require your password plus a 6-digit authenticator code.
+                </div>
+                <div className="flex justify-end gap-2.5 pt-2">
+                  <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-bold">
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleDisableMfa}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition"
+                  >
+                    {isBusy ? 'Disabling...' : 'Disable 2FA'}
+                  </button>
+                </div>
+              </div>
+            ) : !setupData ? (
+              <div className="space-y-4">
+                <p className="text-xs theme-muted leading-relaxed">
+                  Protect Super Admin Web login with Google Authenticator, Authy, or 1Password TOTP codes.
+                </p>
+                <div className="flex justify-end gap-2.5 pt-2">
+                  <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-bold">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleStartSetup}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold transition shadow-md"
+                  >
+                    {isBusy ? 'Generating...' : 'Generate 2FA Secret'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleEnableMfa} className="space-y-4">
+                <div className="flex flex-col items-center gap-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-subtle)]">
+                  <img
+                    src={`data:image/png;base64,${setupData.qr_code_base64}`}
+                    alt="Admin 2FA QR Code"
+                    className="w-40 h-40 rounded-lg border border-slate-200"
+                  />
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 font-bold theme-heading select-all">
+                      {setupData.totp_secret}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyTextSafely && copyTextSafely(setupData.totp_secret, 'TOTP secret copied!')}
+                      className="px-2.5 py-1 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Enter 6-Digit Verification Code</label>
+                  <input
+                    type="text"
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={e => setTotpCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full px-3.5 py-2 theme-input rounded-xl text-xs font-mono font-bold tracking-widest"
+                  />
+                </div>
+                <div className="flex justify-end gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
+                  <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-bold">
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isBusy}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold transition shadow-md"
+                  >
+                    {isBusy ? 'Verifying...' : 'Enable Console 2FA'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function ViewOrganizations({ plans, addToast }) {
+      const [orgs, setOrgs] = useState([]);
+      const [totalOrgs, setTotalOrgs] = useState(0);
+      const [searchQ, setSearchQ] = useState('');
+      const [offset, setOffset] = useState(0);
+      const pageSize = 50;
+      const [channels, setChannels] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [form, setForm] = useState({
+        slug: '', name: '', plan_tier: 'enterprise', quota_gb: 50, max_users: 2500, custom_domain: '',
+        admin_username: '', admin_email: '', admin_password: ''
+      });
+      const [chForm, setChForm] = useState({ source_org_id: '', target_org_id: '', label: '' });
+
+      const loadOrgs = useCallback(async (qVal = searchQ, offVal = offset) => {
+        try {
+          const params = new URLSearchParams({ q: qVal, limit: String(pageSize), offset: String(offVal) });
+          const res = await fetch(`/admin/api/orgs?${params.toString()}`);
+          const d = await res.json();
+          if (res.ok) {
+            setOrgs(d.organizations || []);
+            setTotalOrgs(d.total_organizations ?? (d.organizations || []).length);
+            setChannels(d.partner_channels || []);
+          }
+        } catch (e) {
+          addToast('Failed to load organizations', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }, [addToast, searchQ, offset]);
+
+      useEffect(() => { loadOrgs(searchQ, offset); }, [searchQ, offset]);
+
+      const createOrg = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/admin/api/orgs/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...form,
+            quota_gb: Number(form.quota_gb),
+            max_users: Number(form.max_users),
+          })
+        });
+        const d = await res.json();
+        if (d.success) {
+          addToast(`Organization '${d.organization.slug}' created!`, 'success');
+          setForm({ slug: '', name: '', plan_tier: 'enterprise', quota_gb: 50, max_users: 2500, custom_domain: '', admin_username: '', admin_email: '', admin_password: '' });
+          setOffset(0);
+          loadOrgs(searchQ, 0);
+        } else {
+          addToast(d.error || 'Failed to create organization', 'error');
+        }
+      };
+
+      const toggleOrg = async (org_id, is_active) => {
+        await fetch('/admin/api/orgs/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ org_id, is_active })
+        });
+        addToast(is_active ? 'Organization activated' : 'Organization suspended (active sessions terminated)', 'success');
+        loadOrgs(searchQ, offset);
+      };
+
+      const approveChannel = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/admin/api/partner-channels/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(chForm)
+        });
+        const d = await res.json();
+        if (d.success) {
+          addToast('B2B Partner Channel approved!', 'success');
+          setChForm({ source_org_id: '', target_org_id: '', label: '' });
+          loadOrgs(searchQ, offset);
+        } else {
+          addToast(d.error || 'Failed to approve channel', 'error');
+        }
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <form onSubmit={createOrg} className="glass-card rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-extrabold theme-heading">Onboard New Organization (Files.com Site)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input required placeholder="Slug (e.g. apollo_hospital)" value={form.slug} onChange={e => setForm({...form, slug: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input required placeholder="Organization Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <select value={form.plan_tier} onChange={e => setForm({...form, plan_tier: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs">
+                  {plans.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+                <input type="number" min="0" placeholder="Max Users (e.g. 2500, 0=Unlimited)" value={form.max_users} onChange={e => setForm({...form, max_users: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input type="number" min="1" step="0.5" placeholder="Quota GB" value={form.quota_gb} onChange={e => setForm({...form, quota_gb: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input placeholder="Custom Domain (optional, e.g. files.apollo.com)" value={form.custom_domain} onChange={e => setForm({...form, custom_domain: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input required placeholder="Initial Org Admin Username" value={form.admin_username} onChange={e => setForm({...form, admin_username: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input required type="email" placeholder="Initial Org Admin Email" value={form.admin_email} onChange={e => setForm({...form, admin_email: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs" />
+                <input required type="password" minLength={8} placeholder="Org Admin Password (8+ chars)" value={form.admin_password} onChange={e => setForm({...form, admin_password: e.target.value})} className="px-3 py-2 theme-input rounded-xl text-xs sm:col-span-2" />
+              </div>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
+                Create Organization &amp; Admin
+              </button>
+            </form>
+
+            <form onSubmit={approveChannel} className="glass-card rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-extrabold theme-heading">Approve Cross-Org B2B Partner Channel</h3>
+              <p className="text-[11px] theme-muted">Allows Source Org automations to securely re-encrypt &amp; deliver files into Target Org.</p>
+              <select required value={chForm.source_org_id} onChange={e => setChForm({...chForm, source_org_id: e.target.value})} className="w-full px-3 py-2 theme-input rounded-xl text-xs">
+                <option value="">Select Source Organization (from current filter)...</option>
+                {orgs.map(o => <option key={o.id} value={o.id}>{o.name} ({o.slug})</option>)}
+              </select>
+              <select required value={chForm.target_org_id} onChange={e => setChForm({...chForm, target_org_id: e.target.value})} className="w-full px-3 py-2 theme-input rounded-xl text-xs">
+                <option value="">Select Target Organization (from current filter)...</option>
+                {orgs.map(o => <option key={o.id} value={o.id}>{o.name} ({o.slug})</option>)}
+              </select>
+              <input placeholder="Channel Label (e.g. Daily Patient Claims)" value={chForm.label} onChange={e => setChForm({...chForm, label: e.target.value})} className="w-full px-3 py-2 theme-input rounded-xl text-xs" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                Approve Partner Bridge
+              </button>
+            </form>
+          </div>
+
+          <div className="glass-card rounded-2xl p-5 overflow-x-auto space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold theme-heading">
+                Registered Organizations ({totalOrgs.toLocaleString()} total)
+              </h3>
+              <div className="flex items-center gap-2">
+                <input
+                  placeholder="Search slug, name, or custom domain..."
+                  value={searchQ}
+                  onChange={e => { setSearchQ(e.target.value); setOffset(0); }}
+                  className="px-3 py-1.5 theme-input rounded-xl text-xs w-64"
+                />
+                <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))} className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-bold disabled:opacity-40">Prev</button>
+                <span className="text-[11px] font-mono theme-muted">{Math.min(totalOrgs, offset + 1)}-{Math.min(totalOrgs, offset + orgs.length)}</span>
+                <button disabled={offset + pageSize >= totalOrgs} onClick={() => setOffset(offset + pageSize)} className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-bold disabled:opacity-40">Next</button>
+              </div>
+            </div>
+            {loading ? <p className="text-xs theme-muted">Loading...</p> : (
+              <table className="w-full text-xs text-left">
+                <thead className="theme-table-header">
+                  <tr>
+                    <th className="p-2.5">Slug</th>
+                    <th className="p-2.5">Name / Domain</th>
+                    <th className="p-2.5">Users / Cap</th>
+                    <th className="p-2.5">Plan</th>
+                    <th className="p-2.5">Status</th>
+                    <th className="p-2.5">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orgs.map(o => (
+                    <tr key={o.id} className="border-t border-[var(--border-subtle)]">
+                      <td className="p-2.5 font-mono font-bold text-indigo-500">{o.slug}</td>
+                      <td className="p-2.5 font-semibold">
+                        {o.name}
+                        {o.custom_domain && <div className="text-[10px] font-mono text-cyan-500">{o.custom_domain}</div>}
+                      </td>
+                      <td className="p-2.5 font-mono">{o.user_count || 0} / {o.max_users === 0 ? '∞' : o.max_users}</td>
+                      <td className="p-2.5 uppercase">{o.plan_tier}</td>
+                      <td className="p-2.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${o.is_active ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}`}>
+                          {o.is_active ? 'ACTIVE' : 'SUSPENDED'}
+                        </span>
+                      </td>
+                      <td className="p-2.5 flex items-center gap-2">
+                        <a href={`/org/${o.slug}/admin`} target="_blank" className="px-2.5 py-1 rounded-lg bg-indigo-600/15 text-indigo-500 font-bold hover:bg-indigo-600/25">Org Portal</a>
+                        <button onClick={() => toggleOrg(o.id, !o.is_active)} className={`px-2.5 py-1 rounded-lg font-bold text-white ${o.is_active ? 'bg-rose-600' : 'bg-emerald-600'}`}>
+                          {o.is_active ? 'Suspend' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {channels.length > 0 && (
+            <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+              <h3 className="text-sm font-extrabold theme-heading mb-3">Approved B2B Partner Channels ({channels.length})</h3>
+              <table className="w-full text-xs text-left">
+                <thead className="theme-table-header">
+                  <tr><th className="p-2.5">Source Org</th><th className="p-2.5">Target Org</th><th className="p-2.5">Label</th><th className="p-2.5">Status</th></tr>
+                </thead>
+                <tbody>
+                  {channels.map(c => (
+                    <tr key={c.id} className="border-t border-[var(--border-subtle)]">
+                      <td className="p-2.5 font-mono">{c.source_slug}</td>
+                      <td className="p-2.5 font-mono">{c.target_slug}</td>
+                      <td className="p-2.5">{c.label || '-'}</td>
+                      <td className="p-2.5">{c.is_active ? 'APPROVED' : 'PAUSED'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Mount React App
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<AdminApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
