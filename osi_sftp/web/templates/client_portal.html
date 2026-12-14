@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSI Secure SFTP Vault — Client Web Explorer & Portal (React)</title>
+
+  <!-- Modern Font Stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 Production UMD + Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root, body, body.theme-ice {
+      --bg-base: #f0f4f9;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.16) 0px, transparent 55%),
+                 radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.14) 0px, transparent 60%),
+                 radial-gradient(at 10% 85%, rgba(16, 185, 129, 0.10) 0px, transparent 45%),
+                 #f0f4f9;
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-card-hover: rgba(255, 255, 255, 1);
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --border-subtle: rgba(203, 213, 225, 0.85);
+      --border-highlight: rgba(99, 102, 241, 0.65);
+      --accent-glow: rgba(99, 102, 241, 0.18);
+      --input-bg: #ffffff;
+      --table-header-bg: #f8fafc;
+      --code-bg: #090d16;
+    }
+
+    body.theme-aurora {
+      --bg-base: #0c1527;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.28) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.24) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.22) 0px, transparent 55%),
+                 radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+                 #0c1527;
+      --bg-header: rgba(16, 28, 54, 0.88);
+      --bg-card: rgba(18, 30, 58, 0.88);
+      --bg-card-hover: rgba(26, 42, 80, 0.96);
+      --text-heading: #ffffff;
+      --text-body: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-highlight: rgba(99, 102, 241, 0.55);
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --input-bg: rgba(12, 21, 39, 0.9);
+      --table-header-bg: rgba(14, 24, 46, 0.95);
+      --code-bg: #060a12;
+    }
+
+    body.theme-amethyst {
+      --bg-base: #140d28;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(217, 70, 239, 0.28) 0px, transparent 50%),
+                 radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.3) 0px, transparent 50%),
+                 radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.2) 0px, transparent 55%),
+                 #140d28;
+      --bg-header: rgba(28, 18, 56, 0.88);
+      --bg-card: rgba(36, 23, 68, 0.88);
+      --bg-card-hover: rgba(50, 32, 94, 0.96);
+      --text-heading: #ffffff;
+      --text-body: #f1e8ff;
+      --text-muted: #c4b5fd;
+      --border-subtle: rgba(192, 132, 252, 0.22);
+      --border-highlight: rgba(217, 70, 239, 0.55);
+      --accent-glow: rgba(217, 70, 239, 0.3);
+      --input-bg: rgba(20, 13, 40, 0.9);
+      --table-header-bg: rgba(26, 17, 52, 0.95);
+      --code-bg: #0d061a;
+    }
+
+    body {
+      background: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card-colorful {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(20px);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .card-colorful:hover {
+      border-color: var(--border-highlight);
+      box-shadow: 0 14px 35px -10px var(--accent-glow);
+    }
+
+    .theme-header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .theme-heading { color: var(--text-heading); }
+    .theme-muted { color: var(--text-muted); }
+    .theme-input {
+      background-color: var(--input-bg);
+      border-color: var(--border-subtle);
+      color: var(--text-heading);
+    }
+    .theme-table-header { background-color: var(--table-header-bg); }
+
+    .dropzone-active {
+      border-color: #6366f1 !important;
+      background: rgba(99, 102, 241, 0.15) !important;
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.35);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden antialiased selection:bg-brand-500/30 selection:text-brand-200">
+
+  <!-- React Mount Root with XSS-Safe Progressive Hydration Fallback -->
+  <div id="root" class="min-h-screen flex flex-col">
+    <div class="hidden" aria-hidden="true">
+      <span>{{ tenant.username }}</span>
+      {% if tenant.organization_name %}<span>{{ tenant.organization_name }}</span>{% endif %}
+      <span>{{ tenant.plan_tier|default('starter')|upper }} PLAN</span>
+      {% for f in files %}
+      <a data-path="{{ f.virtual_path }}" href="/client/api/download?path={{ f.virtual_path|urlencode }}"></a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Server Hydrated Safe State -->
+  <script>
+    window.__INITIAL_DATA__ = {
+      tenant: {
+        id: {{ tenant.id|tojson }},
+        email: {{ tenant.email|tojson }},
+        username: {{ tenant.username|tojson }},
+        organization_name: {{ tenant.organization_name|default('')|tojson }},
+        plan_tier: {{ tenant.plan_tier|default('starter')|tojson }},
+        max_connections: {{ tenant.max_connections|default(5)|tojson }},
+        plan_expires_at: {{ tenant.plan_expires_at|default('')|tojson }},
+        allowed_ips: {{ tenant.allowed_ips|default('*')|tojson }},
+        totp_enabled: {{ tenant.totp_enabled|default(1)|tojson }},
+        permissions: {{ tenant.permissions|default({})|tojson }}
+      },
+      used_mb: {{ used_mb|tojson }},
+      quota_gb: {{ quota_gb|tojson }},
+      used_pct: {{ used_pct|tojson }},
+      files: {{ files|tojson }},
+      folders: {{ folders|default(['/'])|tojson }},
+      ssh_keys: {{ ssh_keys|tojson }},
+      sftp_host: {{ sftp_host|tojson }},
+      sftp_port: {{ sftp_port|tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+    const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico'];
+    const TEXT_EXTS = ['txt', 'md', 'json', 'csv', 'log', 'py', 'js', 'html', 'css', 'ts', 'yml', 'yaml', 'sh', 'sql', 'env'];
+    const ARCHIVE_EXTS = ['zip', 'tar', 'gz', '7z', 'rar'];
+    const MEDIA_EXTS = ['mp3', 'wav', 'ogg', 'mp4', 'webm'];
+
+    const formatFileSize = (bytes = 0) => {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1048576).toFixed(2)} MB`;
+    };
+
+    const getExtension = (vpath = '') => {
+      const clean = vpath.replace(/^\/+/, '');
+      return clean.includes('.') ? clean.split('.').pop().toLowerCase() : '';
+    };
+
+    function fallbackCopyText(text, msg, showToast) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (showToast) showToast(msg || 'Copied to clipboard!', 'success');
+      } catch (_) {
+        if (showToast) showToast('Failed to copy', 'error');
+      }
+    }
+
+    function FileTypeBadge({ ext }) {
+      if (IMAGE_EXTS.includes(ext)) {
+        return (
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-teal-500/10 text-teal-500 border-teal-500/20">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+        );
+      }
+      if (ext === 'pdf') {
+        return (
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-rose-500/10 text-rose-500 border-rose-500/20">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-6 4h4"/></svg>
+          </div>
+        );
+      }
+      if (TEXT_EXTS.includes(ext)) {
+        return (
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-cyan-500/10 text-cyan-500 border-cyan-500/20">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          </div>
+        );
+      }
+      if (ARCHIVE_EXTS.includes(ext)) {
+        return (
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-amber-500/10 text-amber-500 border-amber-500/20">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          </div>
+        );
+      }
+      if (MEDIA_EXTS.includes(ext)) {
+        return (
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-purple-500/10 text-purple-500 border-purple-500/20">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        );
+      }
+      return (
+        <div className="w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 bg-indigo-500/10 text-indigo-500 border-indigo-500/20">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        </div>
+      );
+    }
+
+    function ClientPortalApp() {
+      const data = window.__INITIAL_DATA__ || {};
+      const tenant = data.tenant || {};
+      const files = Array.isArray(data.files) ? data.files : [];
+      const folders = Array.isArray(data.folders) && data.folders.length ? data.folders : ['/'];
+      const sshKeys = Array.isArray(data.ssh_keys) ? data.ssh_keys : [];
+
+      const [theme, setTheme] = useState(() => {
+        const raw = localStorage.getItem('osi_theme');
+        if (raw === 'luminous' || raw === 'ice') return 'ice';
+        if (raw === 'amethyst' || raw === 'aurora') return raw;
+        return 'ice';
+      });
+      const [toasts, setToasts] = useState([]);
+
+      // Upload State
+      const [isDragging, setIsDragging] = useState(false);
+      const [uploadFolder, setUploadFolder] = useState('/');
+      const [uploadState, setUploadState] = useState(null);
+      const fileInputRef = useRef(null);
+
+      // Explorer Search & Pagination State
+      const [searchQuery, setSearchQuery] = useState('');
+      const [rowsPerPage, setRowsPerPage] = useState(10);
+      const [currentPage, setCurrentPage] = useState(1);
+
+      // Interactive Modal States (Zero native prompt/confirm)
+      const [previewTarget, setPreviewTarget] = useState(null);
+      const [previewLoading, setPreviewLoading] = useState(false);
+      const [previewData, setPreviewData] = useState(null);
+      const [deleteTargetPath, setDeleteTargetPath] = useState(null);
+      const [showFolderModal, setShowFolderModal] = useState(false);
+      const [folderInput, setFolderInput] = useState('');
+      const [showDeleteFolderModal, setShowDeleteFolderModal] = useState(false);
+      const [deleteFolderTarget, setDeleteFolderTarget] = useState(() => {
+        const sub = folders.find(f => f !== '/');
+        return sub || '';
+      });
+      const [renameTargetPath, setRenameTargetPath] = useState(null);
+      const [renameNewPath, setRenameNewPath] = useState('');
+
+      // External Share Link State
+      const [shareTargetPath, setShareTargetPath] = useState(null);
+      const [sharePassword, setSharePassword] = useState('');
+      const [shareExpiryHours, setShareExpiryHours] = useState(24);
+      const [shareMaxDownloads, setShareMaxDownloads] = useState(0);
+      const [shareResultUrl, setShareResultUrl] = useState('');
+      const [shareBusy, setShareBusy] = useState(false);
+
+      // SSH Key State
+      const [keyTitle, setKeyTitle] = useState('');
+      const [keyText, setKeyText] = useState('');
+      const [deleteKeyId, setDeleteKeyId] = useState(null);
+
+      useEffect(() => {
+        document.body.classList.remove('theme-aurora', 'theme-ice', 'theme-amethyst');
+        document.body.classList.add('theme-' + theme);
+        localStorage.setItem('osi_theme', theme === 'ice' ? 'luminous' : theme);
+      }, [theme]);
+
+      const showToast = useCallback((message, type = 'success') => {
+        const id = Date.now() + Math.random();
+        setToasts(prev => [...prev, { id, message, type }]);
+        setTimeout(() => {
+          setToasts(prev => prev.filter(t => t.id !== id));
+        }, 3500);
+      }, []);
+
+      const copyToClipboard = useCallback((text, msg = 'Copied to clipboard!') => {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(msg, 'success'))
+            .catch(() => fallbackCopyText(text, msg, showToast));
+        } else {
+          fallbackCopyText(text, msg, showToast);
+        }
+      }, [showToast]);
+
+      const reloadPortalSoon = (delay = 600) => {
+        setTimeout(() => window.location.reload(), delay);
+      };
+
+      // Drag & Drop XHR Upload
+      const uploadFileWithProgress = useCallback((file) => {
+        if (!file) return;
+        setUploadState({
+          filename: file.name,
+          percent: 0,
+          loadedMb: '0.0',
+          totalMb: (file.size / 1024 / 1024).toFixed(1)
+        });
+
+        const xhr = new XMLHttpRequest();
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', uploadFolder || '/');
+
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            setUploadState({
+              filename: file.name,
+              percent: pct,
+              loadedMb: (e.loaded / 1024 / 1024).toFixed(1),
+              totalMb: (e.total / 1024 / 1024).toFixed(1)
+            });
+          }
+        });
+
+        xhr.addEventListener('load', () => {
+          if (xhr.status === 401) {
+            showToast('Session expired. Please log in again.', 'error');
+            setTimeout(() => { window.location.href = '/client/login'; }, 800);
+            return;
+          }
+          if (xhr.status === 200) {
+            let res = {};
+            try { res = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+            if (res.success) {
+              showToast(`Encrypted & stored '${res.virtual_path}' (${formatFileSize(res.size)})`);
+              reloadPortalSoon(800);
+            } else {
+              showToast(res.error || 'Upload rejected', 'error');
+              setUploadState(null);
+            }
+          } else {
+            let errMsg = 'Server error during upload';
+            try {
+              const errJson = JSON.parse(xhr.responseText || '{}');
+              if (errJson.detail || errJson.error) errMsg = errJson.detail || errJson.error;
+            } catch (_) {}
+            showToast(errMsg, 'error');
+            setUploadState(null);
+          }
+        });
+
+        xhr.addEventListener('error', () => {
+          showToast('Network error during upload', 'error');
+          setUploadState(null);
+        });
+
+        xhr.open('POST', '/client/api/upload');
+        xhr.send(formData);
+      }, [uploadFolder, showToast]);
+
+      // Explorer Filter + Pagination
+      const filteredFiles = useMemo(() => {
+        const q = searchQuery.toLowerCase().trim();
+        if (!q) return files;
+        return files.filter(f => (f.virtual_path || '').toLowerCase().includes(q));
+      }, [files, searchQuery]);
+
+      const totalPages = Math.max(1, Math.ceil(filteredFiles.length / rowsPerPage));
+      const validPage = Math.min(Math.max(1, currentPage), totalPages);
+      const startIdx = (validPage - 1) * rowsPerPage;
+      const endIdx = Math.min(startIdx + rowsPerPage, filteredFiles.length);
+      const displayedFiles = useMemo(
+        () => filteredFiles.slice(startIdx, endIdx),
+        [filteredFiles, startIdx, endIdx]
+      );
+
+      // Modal Triggers
+      const openFolderModal = () => {
+        setFolderInput('');
+        setShowFolderModal(true);
+      };
+      const openDeleteFolderModal = () => {
+        setShowDeleteFolderModal(true);
+      };
+      const openRenameModal = (oldPath) => {
+        setRenameTargetPath(oldPath);
+        setRenameNewPath(oldPath);
+      };
+      const openShareModal = (vpath) => {
+        setShareTargetPath(vpath);
+        setSharePassword('');
+        setShareExpiryHours(24);
+        setShareMaxDownloads(0);
+        setShareResultUrl('');
+      };
+      const handleCreateShare = async (e) => {
+        e.preventDefault();
+        if (!shareTargetPath) return;
+        setShareBusy(true);
+        try {
+          const res = await fetch('/client/api/shares/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              virtual_path: shareTargetPath,
+              password: sharePassword,
+              expiry_hours: Number(shareExpiryHours) || 24,
+              max_downloads: Number(shareMaxDownloads) || 0,
+            })
+          });
+          const rj = await res.json();
+          if (rj.success) {
+            setShareResultUrl(rj.share_url);
+            showToast('Encrypted share link created!');
+          } else {
+            showToast(rj.error || 'Failed to create share link', 'error');
+          }
+        } catch (_) {
+          showToast('Network error creating share link', 'error');
+        } finally {
+          setShareBusy(false);
+        }
+      };
+
+      const handleCreateFolder = async (e) => {
+        e.preventDefault();
+        const folderName = folderInput.trim();
+        if (!folderName) return;
+        try {
+          const res = await fetch('/client/api/mkdir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder_path: folderName })
+          });
+          const resJson = await res.json();
+          if (resJson.success) {
+            setShowFolderModal(false);
+            showToast(`Folder '${resJson.folder_path}' created!`);
+            reloadPortalSoon(600);
+          } else {
+            showToast(resJson.error || 'Failed to create folder', 'error');
+          }
+        } catch (_) {
+          showToast('Network error creating folder', 'error');
+        }
+      };
+
+      const handleDeleteFolder = async (e) => {
+        e.preventDefault();
+        if (!deleteFolderTarget) {
+          showToast('Select a subfolder to remove.', 'error');
+          return;
+        }
+        try {
+          const res = await fetch('/client/api/rmdir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder_path: deleteFolderTarget })
+          });
+          const resJson = await res.json();
+          if (resJson.success) {
+            setShowDeleteFolderModal(false);
+            showToast(`Folder '${deleteFolderTarget}' removed!`);
+            reloadPortalSoon(600);
+          } else {
+            showToast(resJson.error || 'Failed to remove folder', 'error');
+          }
+        } catch (_) {
+          showToast('Network error removing folder', 'error');
+        }
+      };
+
+      const handleRenameSubmit = async (e) => {
+        e.preventDefault();
+        if (!renameTargetPath || !renameNewPath.trim()) return;
+        try {
+          const res = await fetch('/client/api/rename', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ old_path: renameTargetPath, new_path: renameNewPath.trim() })
+          });
+          const resJson = await res.json();
+          if (resJson.success) {
+            setRenameTargetPath(null);
+            showToast(`Renamed to '${resJson.virtual_path || renameNewPath}'!`);
+            reloadPortalSoon(600);
+          } else {
+            showToast(resJson.error || 'Rename failed', 'error');
+          }
+        } catch (_) {
+          showToast('Network error renaming file', 'error');
+        }
+      };
+
+      const handleConfirmDeleteFile = async () => {
+        if (!deleteTargetPath) return;
+        const vpath = deleteTargetPath;
+        setDeleteTargetPath(null);
+        try {
+          const res = await fetch('/client/api/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ virtual_path: vpath })
+          });
+          const resJson = await res.json();
+          if (resJson.success) {
+            showToast(`File '${vpath}' permanently deleted.`);
+            reloadPortalSoon(600);
+          } else {
+            showToast(resJson.error || 'Delete failed', 'error');
+          }
+        } catch (_) {
+          showToast('Error connecting to server', 'error');
+        }
+      };
+
+      const inspectVaultFile = async (vpath) => {
+        setPreviewTarget(vpath);
+        setPreviewLoading(true);
+        setPreviewData(null);
+        try {
+          const res = await fetch(`/client/api/preview?path=${encodeURIComponent(vpath)}`);
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            showToast(errData.detail || 'Failed to inspect file', 'error');
+            setPreviewTarget(null);
+            setPreviewLoading(false);
+            return;
+          }
+          const json = await res.json();
+          setPreviewData(json);
+        } catch (_) {
+          showToast('Error communicating with server', 'error');
+          setPreviewTarget(null);
+        } finally {
+          setPreviewLoading(false);
+        }
+      };
+
+      const handleAddKey = async (e) => {
+        e.preventDefault();
+        try {
+          const res = await fetch('/client/api/keys/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key_title: keyTitle.trim(), public_key: keyText.trim() })
+          });
+          const json = await res.json();
+          if (json.success) {
+            showToast(`SSH Key '${keyTitle.trim()}' registered successfully!`);
+            reloadPortalSoon(600);
+          } else {
+            showToast(json.error || 'Failed to register key', 'error');
+          }
+        } catch (_) {
+          showToast('Network error while saving key', 'error');
+        }
+      };
+
+      const handleConfirmDeleteKey = async () => {
+        if (deleteKeyId === null) return;
+        const kid = deleteKeyId;
+        setDeleteKeyId(null);
+        try {
+          const res = await fetch('/client/api/keys/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key_id: kid })
+          });
+          const json = await res.json();
+          if (json.success) {
+            showToast('SSH Key removed.');
+            reloadPortalSoon(500);
+          } else {
+            showToast(json.error || 'Action failed', 'error');
+          }
+        } catch (_) {
+          showToast('Network error', 'error');
+        }
+      };
+
+      const usedPctBar = Math.min(100, Math.max(0, Number(data.used_pct) || 0));
+      const subfolders = folders.filter(f => f !== '/');
+
+      return (
+        <>
+          {/* Floating Dynamic Toast Container */}
+          <div id="toastContainer" className="fixed top-4 right-3 left-3 sm:left-auto sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 pointer-events-none items-end">
+            {toasts.map(t => (
+              <div
+                key={t.id}
+                className={`pointer-events-auto max-w-full card-colorful px-4 py-3 rounded-2xl border shadow-2xl text-xs font-bold flex items-center gap-2.5 ${
+                  t.type === 'success' ? 'border-emerald-500/40 text-emerald-400' : 'border-rose-500/40 text-rose-400'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${t.type === 'success' ? 'bg-emerald-400' : 'bg-rose-400'}`}></span>
+                <span className="break-words">{t.message}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Top Enterprise Nav Header */}
+          <header className="theme-header sticky top-0 z-40 backdrop-blur-xl">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[4.5rem] py-2.5 sm:py-0 sm:h-20 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-brand-500 via-indigo-500 to-cyan-400 p-[2px] shadow-lg shadow-brand-500/30 flex-shrink-0">
+                  <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center">
+                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm sm:text-base font-black tracking-tight theme-heading flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <span>OSI CLIENT VAULT</span>
+                    <span className="hidden sm:inline-flex text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 text-white font-extrabold shadow-sm items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      AES-256 ZERO-TRUST
+                    </span>
+                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 font-extrabold border border-indigo-500/30 whitespace-nowrap">
+                      {(tenant.plan_tier || 'starter').toUpperCase()} PLAN
+                    </span>
+                  </div>
+                  <div className="text-[11px] sm:text-xs theme-muted font-semibold mt-0.5 flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <span className="truncate max-w-[160px] sm:max-w-none">{tenant.email}</span>
+                    <span className="text-slate-400">&bull;</span>
+                    <span className="font-mono text-cyan-500 font-bold">{tenant.username}</span>
+                    {tenant.organization_name && (
+                      <>
+                        <span className="text-slate-400">&bull;</span>
+                        <span className="font-bold text-indigo-400">{tenant.organization_name}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Controls: Theme Switcher & Actions */}
+              <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+                <div className="flex items-center gap-1 p-1 rounded-2xl card-colorful border border-slate-700/30 shadow-inner">
+                  {[
+                    { id: 'aurora', label: 'Aurora', dot: 'bg-indigo-500 shadow-indigo-500', title: 'Royal Aurora (Cobalt & Cyan)' },
+                    { id: 'ice', label: 'Ice', dot: 'bg-sky-400 shadow-sky-400', title: 'Ice Slate (Luminous Executive)' },
+                    { id: 'amethyst', label: 'Amethyst', dot: 'bg-fuchsia-500 shadow-fuchsia-500', title: 'Amethyst Cyber (Royal Purple)' },
+                  ].map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTheme(t.id)}
+                      title={t.title}
+                      className={`px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                        theme === t.id
+                          ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                          : 'theme-muted hover:theme-heading'
+                      }`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full shadow-sm ${t.dot}`}></span>
+                      <span className="hidden md:inline">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <a
+                  href="/downloads"
+                  target="_blank"
+                  title="Download OneSmarter SFTP Desktop Client"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold card-colorful theme-muted hover:theme-heading border border-slate-700/30 transition whitespace-nowrap"
+                >
+                  <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  <span>Desktop App</span>
+                </a>
+
+                <a
+                  href="/admin"
+                  target="_blank"
+                  title="Super Admin Console"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold card-colorful theme-muted hover:theme-heading border border-slate-700/30 transition"
+                >
+                  <svg className="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span>Admin</span>
+                </a>
+
+                <a
+                  href="/client/logout"
+                  className="px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 transition shadow-sm inline-flex items-center gap-1.5 active:scale-95 whitespace-nowrap"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                  </svg>
+                  <span className="hidden xs:inline sm:inline">Sign Out</span>
+                </a>
+              </div>
+            </div>
+          </header>
+
+          {/* Main Content Stage */}
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1 w-full min-w-0">
+            {/* Top 4 Metric Cards Matrix */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="card-colorful rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-xs font-bold uppercase tracking-wider theme-muted">Storage Quota</div>
+                  <div className="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center border border-indigo-500/30 shadow-sm">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-2xl font-black theme-heading tracking-tight mb-1">
+                    {data.used_mb} <span className="text-sm font-semibold theme-muted">MB</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs theme-muted font-medium mb-2">
+                    <span>Limit: {data.quota_gb} GB</span>
+                    <span className="font-bold text-indigo-400">{data.used_pct}%</span>
+                  </div>
+                  <div className="w-full bg-slate-900/80 h-2.5 rounded-full overflow-hidden border border-slate-700/30">
+                    <div className="bg-gradient-to-r from-indigo-500 to-cyan-400 h-2.5 rounded-full transition-all duration-700" style={{ width: `${usedPctBar}%` }}></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card-colorful rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-xs font-bold uppercase tracking-wider theme-muted">Encrypted Files</div>
+                  <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center border border-cyan-500/30 shadow-sm">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-2xl font-black theme-heading tracking-tight mb-1" id="metricFileCount">
+                    {files.length}
+                  </div>
+                  <div className="text-xs text-emerald-500 font-bold flex items-center gap-1.5">
+                    <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/>
+                    </svg>
+                    <span>Bit-for-Bit AES-256 Protected</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card-colorful rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-xs font-bold uppercase tracking-wider theme-muted">Identity Shield</div>
+                  <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shadow-sm">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-base font-extrabold text-emerald-500 mb-1 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    MFA ENFORCED
+                  </div>
+                  <div className="text-xs theme-muted font-medium">
+                    Google Authenticator + {sshKeys.length} SSH Keys
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className="card-colorful rounded-3xl p-5 relative overflow-hidden flex flex-col justify-between cursor-pointer group"
+                onClick={() => copyToClipboard(`sftp://${data.sftp_host}:${data.sftp_port}`, 'SFTP Endpoint copied!')}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="text-xs font-bold uppercase tracking-wider theme-muted">SFTP Gateway</div>
+                  <div className="w-9 h-9 rounded-2xl bg-purple-500/15 text-purple-400 flex items-center justify-center border border-purple-500/30 shadow-sm group-hover:scale-105 transition">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-lg font-black font-mono text-indigo-500 tracking-tight group-hover:text-indigo-400 transition">
+                    :{data.sftp_port}
+                  </div>
+                  <div className="text-xs theme-muted font-semibold flex items-center gap-1">
+                    <span>{data.sftp_host}</span>
+                    <span className="text-[10px] text-indigo-400 font-bold opacity-0 group-hover:opacity-100 transition">(Click to Copy)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Drag & Drop Interactive Upload Zone */}
+            <div
+              id="dropZone"
+              onDragEnter={e => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
+              onDragOver={e => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
+              onDragLeave={e => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); }}
+              onDrop={e => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(false);
+                if (e.dataTransfer?.files?.length) uploadFileWithProgress(e.dataTransfer.files[0]);
+              }}
+              className={`card-colorful rounded-3xl p-8 border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 transition-all duration-300 text-center relative overflow-hidden group ${isDragging ? 'dropzone-active' : ''}`}
+            >
+              {uploadState && (
+                <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 z-20">
+                  <div className="w-16 h-16 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mb-4 border border-indigo-500/40 animate-bounce">
+                    <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                  </div>
+                  <div className="text-sm font-bold text-white mb-1">Encrypting &amp; Uploading: {uploadState.filename}</div>
+                  <div className="text-xs text-indigo-300 mb-4 font-mono">
+                    {uploadState.percent}% ({uploadState.loadedMb} MB / {uploadState.totalMb} MB)
+                  </div>
+                  <div className="w-full max-w-md bg-slate-900 h-3 rounded-full overflow-hidden border border-slate-700/40">
+                    <div className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 transition-all duration-200" style={{ width: `${uploadState.percent}%` }}></div>
+                  </div>
+                </div>
+              )}
+
+              <div className="max-w-md mx-auto space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-brand-600/20 to-cyan-500/20 text-brand-500 flex items-center justify-center mx-auto border border-brand-500/30 group-hover:scale-110 transition duration-300 shadow-xl shadow-brand-500/10">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold theme-heading">Drag &amp; Drop Files Here to Encrypt</h3>
+                  <p className="text-xs theme-muted mt-1">Uploaded files are encrypted in-flight with AES-256-GCM before writing to physical disk.</p>
+                </div>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                  <select
+                    id="uploadFolderSelect"
+                    value={uploadFolder}
+                    onChange={e => setUploadFolder(e.target.value)}
+                    title="Destination Folder inside Vault"
+                    className="px-3.5 py-3 theme-input rounded-2xl border text-xs font-mono font-bold focus:outline-none focus:border-brand-500"
+                  >
+                    {folders.map(fld => (
+                      <option key={fld} value={fld}>{fld}</option>
+                    ))}
+                  </select>
+                  <label className="cursor-pointer px-6 py-3 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-xs rounded-2xl shadow-lg shadow-brand-600/30 transition transform active:scale-95 inline-flex items-center gap-2">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Browse Files to Upload</span>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="hidden"
+                      onChange={e => {
+                        if (e.target.files?.length) uploadFileWithProgress(e.target.files[0]);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Web File Explorer Table Section */}
+            <div className="card-colorful rounded-3xl overflow-hidden shadow-2xl min-w-0">
+              <div className="px-4 sm:px-6 py-5 border-b border-slate-700/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base font-black tracking-tight theme-heading flex items-center gap-2">
+                    <span>Encrypted Vault File Explorer</span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 font-bold border border-indigo-500/25">
+                      Live VFS
+                    </span>
+                  </h2>
+                  <p className="text-xs theme-muted mt-0.5">Stored as encrypted ciphertext blobs. Preview, view, and decrypt directly in browser.</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={openFolderModal}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 border border-indigo-500/25 text-xs font-bold transition inline-flex items-center gap-1.5 active:scale-95"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                    </svg>
+                    <span>New Folder</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openDeleteFolderModal}
+                    className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/25 text-xs font-bold transition inline-flex items-center gap-1.5 active:scale-95"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2zm6 7h6"/>
+                    </svg>
+                    <span>Remove Folder</span>
+                  </button>
+
+                  <div className="relative w-full sm:w-64">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                      </svg>
+                    </div>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                      placeholder="Search files in vault..."
+                      className="w-full pl-10 pr-4 py-2 theme-input rounded-xl focus:outline-none focus:border-brand-500 text-xs transition placeholder-slate-400"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="theme-table-header border-b border-slate-700/30 theme-muted font-bold tracking-wider uppercase text-[11px]">
+                      <th className="py-3.5 px-3.5 sm:px-6">File Name</th>
+                      <th className="py-3.5 px-3 sm:px-5">Size</th>
+                      <th className="py-3.5 px-3 sm:px-5">SHA-256 Checksum</th>
+                      <th className="py-3.5 px-3 sm:px-5 hidden lg:table-cell">Uploaded At</th>
+                      <th className="py-3.5 px-3.5 sm:px-6 text-right min-w-[200px]">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/30" id="filesTableBody">
+                    {displayedFiles.map(f => {
+                      const cleanPath = (f.virtual_path || '').replace(/^\/+/, '');
+                      const ext = getExtension(f.virtual_path || '');
+                      return (
+                        <tr key={f.virtual_path} className="hover:bg-indigo-500/5 transition file-row" data-filename={cleanPath.toLowerCase()}>
+                          <td className="py-3.5 sm:py-4 px-3.5 sm:px-6 font-bold flex items-center gap-2.5 sm:gap-3">
+                            <FileTypeBadge ext={ext} />
+                            <div className="min-w-0">
+                              <div className="font-extrabold text-xs sm:text-sm theme-heading break-all">{cleanPath}</div>
+                              <div className="text-[10px] text-emerald-500 font-mono flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                AES-256-GCM AEAD Sealed
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 sm:py-4 px-3 sm:px-5 font-mono text-xs theme-muted font-semibold whitespace-nowrap">
+                            {formatFileSize(f.file_size_bytes || 0)}
+                          </td>
+
+                          <td className="py-3.5 sm:py-4 px-3 sm:px-5">
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(f.sha256_hash || '', 'SHA-256 Checksum copied!')}
+                              className="font-mono text-[11px] px-2 sm:px-2.5 py-1 rounded-lg card-colorful border border-slate-700/40 text-cyan-500 hover:text-cyan-400 transition flex items-center gap-1.5 group whitespace-nowrap"
+                              title="Click to copy full SHA-256 hash"
+                            >
+                              <span>{(f.sha256_hash || '').slice(0, 12)}...</span>
+                              <svg className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                              </svg>
+                            </button>
+                          </td>
+
+                          <td className="py-3.5 sm:py-4 px-3 sm:px-5 theme-muted text-xs font-medium hidden lg:table-cell whitespace-nowrap">
+                            {f.created_at}
+                          </td>
+
+                          <td className="py-3.5 sm:py-4 px-3.5 sm:px-6 text-right whitespace-nowrap min-w-[200px]">
+                            <div className="inline-flex items-center justify-end gap-1.5 sm:gap-2">
+                              <button
+                                type="button"
+                                data-path={f.virtual_path}
+                                onClick={() => inspectVaultFile(f.virtual_path)}
+                                title="Inspect & Preview Decrypted File"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-500 hover:text-cyan-400 border border-cyan-500/25 hover:border-cyan-500/50 text-xs font-bold transition-all shadow-sm inline-flex items-center gap-1.5 active:scale-95 group"
+                              >
+                                <svg className="w-3.5 h-3.5 text-cyan-500 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <span>Preview</span>
+                              </button>
+
+                              <a
+                                href={`/client/api/download?path=${encodeURIComponent(f.virtual_path)}`}
+                                title="Download and decrypt on-the-fly"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-md shadow-brand-500/20 transition-all inline-flex items-center gap-1.5 active:scale-95 group"
+                              >
+                                <svg className="w-3.5 h-3.5 text-white/90 group-hover:translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                <span>Download</span>
+                              </a>
+
+                              <button
+                                type="button"
+                                data-path={f.virtual_path}
+                                onClick={() => openShareModal(f.virtual_path)}
+                                title="Create password/expiry-protected external share link"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 hover:text-emerald-400 border border-emerald-500/25 hover:border-emerald-500/50 text-xs font-bold transition-all inline-flex items-center gap-1.5 active:scale-95 group"
+                              >
+                                <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                                </svg>
+                                <span>Share</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                data-path={f.virtual_path}
+                                onClick={() => openRenameModal(f.virtual_path)}
+                                title="Rename or move encrypted file"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 hover:text-indigo-400 border border-indigo-500/25 hover:border-indigo-500/50 text-xs font-bold transition-all inline-flex items-center gap-1.5 active:scale-95 group"
+                              >
+                                <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                                <span>Rename</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                data-path={f.virtual_path}
+                                onClick={() => setDeleteTargetPath(f.virtual_path)}
+                                title="Purge ciphertext file from vault"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 hover:text-rose-400 border border-rose-500/25 hover:border-rose-500/50 text-xs font-bold transition-all inline-flex items-center gap-1.5 active:scale-95 group"
+                              >
+                                <svg className="w-3.5 h-3.5 text-rose-500 group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    {files.length === 0 && (
+                      <tr id="emptyFilesRow">
+                        <td colSpan={5} className="py-12 text-center theme-muted">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-800/40 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                          </div>
+                          <div className="font-extrabold text-sm theme-heading">Your Vault is Empty</div>
+                          <div className="text-xs theme-muted mt-1">Upload a file using the dropzone above or connect via SFTP on port {data.sftp_port}.</div>
+                        </td>
+                      </tr>
+                    )}
+
+                    {files.length > 0 && filteredFiles.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center theme-muted text-xs font-bold">
+                          No files matching your search filter.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div id="filesPaginationBar" className="px-4 sm:px-6 py-3.5 border-t border-slate-700/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-2.5 theme-muted">
+                  <span className="font-semibold">
+                    {filteredFiles.length === 0
+                      ? 'Showing 0 files'
+                      : `Showing ${startIdx + 1}-${endIdx} of ${filteredFiles.length} files`}
+                  </span>
+                  <select
+                    value={rowsPerPage}
+                    onChange={e => { setRowsPerPage(Math.max(1, parseInt(e.target.value, 10) || 10)); setCurrentPage(1); }}
+                    className="px-2.5 py-1 theme-input rounded-lg border text-xs font-bold focus:outline-none"
+                  >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={validPage <= 1}
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-lg card-colorful border border-slate-700/40 font-bold theme-heading hover:border-indigo-500/50 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="font-mono font-bold theme-muted px-2">
+                    Page {validPage} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={validPage >= totalPages || filteredFiles.length === 0}
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    className="px-3 py-1.5 rounded-lg card-colorful border border-slate-700/40 font-bold theme-heading hover:border-indigo-500/50 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Dual Split: SSH Public Keys (Left) + SFTP Connection Hub (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+              <div className="card-colorful rounded-3xl p-5 sm:p-7 shadow-2xl flex flex-col justify-between space-y-6 min-w-0">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h2 className="text-base font-black tracking-tight theme-heading flex items-center gap-2">
+                      <span>SSH Public Keys</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 font-extrabold border border-cyan-500/25">
+                        PASSWORDLESS
+                      </span>
+                    </h2>
+                    <div className="w-8 h-8 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <p className="text-xs theme-muted">Register your Ed25519 or RSA public key for automated CI/CD pipelines and passwordless SFTP.</p>
+                </div>
+
+                <form onSubmit={handleAddKey} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Key Label</label>
+                    <input
+                      type="text"
+                      required
+                      value={keyTitle}
+                      onChange={e => setKeyTitle(e.target.value)}
+                      placeholder="e.g. Production MacBook / AWS Worker"
+                      className="w-full px-4 py-2.5 theme-input rounded-xl focus:outline-none focus:border-brand-500 text-xs transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">OpenSSH Public Key String</label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={keyText}
+                      onChange={e => setKeyText(e.target.value)}
+                      placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+                      className="w-full px-4 py-2 theme-input rounded-xl focus:outline-none focus:border-brand-500 font-mono text-[11px] transition"
+                    ></textarea>
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-brand-600/30 transition transform active:scale-95"
+                  >
+                    Add Public Key to Vault
+                  </button>
+                </form>
+
+                <div className="overflow-x-auto border-t border-slate-700/30 pt-4">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="theme-muted font-bold text-[10px] uppercase tracking-wider">
+                        <th className="py-2 px-3">Label</th>
+                        <th className="py-2 px-3">Fingerprint</th>
+                        <th className="py-2 px-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/30">
+                      {sshKeys.map(k => (
+                        <tr key={k.id}>
+                          <td className="py-2.5 px-3 font-bold theme-heading">{k.key_title}</td>
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-cyan-500" title={k.fingerprint}>
+                            {(k.fingerprint || '').slice(0, 16)}...
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setDeleteKeyId(k.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-[10px] font-bold transition"
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {sshKeys.length === 0 && (
+                        <tr>
+                          <td colSpan={3} className="py-4 text-center text-xs theme-muted">No SSH keys registered yet.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="card-colorful rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 flex flex-col justify-between min-w-0">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h2 className="text-base font-black tracking-tight theme-heading flex items-center gap-2">
+                      <span>SFTP Connection Hub</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-extrabold border border-emerald-500/25">
+                        PORT {data.sftp_port}
+                      </span>
+                    </h2>
+                    <div className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <p className="text-xs theme-muted">Connect your favorite SFTP client (FileZilla, WinSCP, Cyberduck) or terminal.</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div
+                    className="p-3.5 rounded-2xl card-colorful border border-slate-700/30 cursor-pointer group min-w-0"
+                    onClick={() => copyToClipboard(String(data.sftp_host), 'Host copied!')}
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider theme-muted block mb-1">Host</span>
+                    <span className="font-mono font-bold theme-heading group-hover:text-cyan-500 transition break-all">{data.sftp_host}</span>
+                  </div>
+
+                  <div
+                    className="p-3.5 rounded-2xl card-colorful border border-slate-700/30 cursor-pointer group min-w-0"
+                    onClick={() => copyToClipboard(String(data.sftp_port), 'Port copied!')}
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider theme-muted block mb-1">Port</span>
+                    <span className="font-mono font-bold theme-heading group-hover:text-cyan-500 transition">{data.sftp_port}</span>
+                  </div>
+
+                  <div
+                    className="p-3.5 rounded-2xl card-colorful border border-slate-700/30 cursor-pointer group min-w-0"
+                    onClick={() => copyToClipboard(tenant.username || '', 'Username copied!')}
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider theme-muted block mb-1">Username</span>
+                    <span className="font-mono font-bold text-emerald-500 group-hover:text-emerald-400 transition break-all">{tenant.username}</span>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl card-colorful border border-slate-700/30 min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider theme-muted block mb-1">Allowed IPs</span>
+                    <span className="font-mono theme-heading font-semibold truncate block">{tenant.allowed_ips}</span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl card-colorful border border-slate-700/40 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold theme-muted">
+                    <span>Terminal SFTP Command</span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(`sftp -P ${data.sftp_port} ${tenant.username}@${data.sftp_host}`, 'CLI Command copied!')}
+                      className="text-indigo-500 hover:text-indigo-400 transition flex items-center gap-1 font-mono"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                      </svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-950 font-mono text-xs text-emerald-400 select-all border border-slate-800 break-all">
+                    sftp -P {data.sftp_port} {tenant.username}@{data.sftp_host}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-xs space-y-1">
+                  <div className="font-bold text-indigo-500 flex items-center gap-1.5">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>FileZilla &amp; WinSCP MFA Instructions</span>
+                  </div>
+                  <p className="theme-muted text-[11px]">
+                    In the <strong>Password</strong> box, type your account password followed immediately by your 6-digit Google Authenticator code (e.g. <code className="text-indigo-500 font-mono font-bold">YourPassword:123456</code>).
+                  </p>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          {/* Interactive File Preview Modal */}
+          {previewTarget && (
+            <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-xl z-50 flex items-center justify-center p-3 sm:p-6">
+              <div className="card-colorful w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl border border-slate-700/50 shadow-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-700/40 flex items-center justify-between gap-3 bg-slate-900/60 backdrop-blur-md flex-shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center border border-indigo-500/30 flex-shrink-0">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                      </svg>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm sm:text-base font-extrabold theme-heading truncate max-w-xs sm:max-w-md">
+                          {previewData?.filename || previewTarget.replace(/^\/+/, '')}
+                        </h3>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 font-extrabold border border-cyan-500/25">
+                          {previewLoading ? 'DECRYPTING' : (previewData?.category || 'FILE').toUpperCase()}
+                        </span>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-extrabold border border-emerald-500/25 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                          AES-256-GCM
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs theme-muted font-medium mt-0.5">
+                        <span>{previewData ? formatFileSize(previewData.file_size) : 'Calculating...'}</span>
+                        <span>&bull;</span>
+                        <span className="font-mono text-[11px] text-slate-400">{previewData?.mime_type || 'Analyzing...'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {previewData?.category === 'text' && !previewData?.content_truncated && previewData?.content && (
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(previewData.content, 'Decrypted text content copied to clipboard!')}
+                        title="Copy decrypted text content"
+                        className="px-3 py-1.5 rounded-xl card-colorful text-xs font-bold theme-muted hover:theme-heading border border-slate-700/40 transition flex items-center gap-1.5"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Copy</span>
+                      </button>
+                    )}
+
+                    <a
+                      href={`/client/api/download?path=${encodeURIComponent(previewTarget)}`}
+                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-md shadow-brand-500/20 transition inline-flex items-center gap-1.5"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                      </svg>
+                      <span className="hidden sm:inline">Download</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => { setPreviewTarget(null); setPreviewData(null); }}
+                      title="Close Viewer"
+                      className="w-8 h-8 rounded-xl bg-slate-800/60 hover:bg-slate-700/80 text-slate-400 hover:text-white transition flex items-center justify-center border border-slate-700/40"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-5 overflow-y-auto flex-1 flex flex-col justify-center items-center min-h-[340px] bg-slate-950/40 relative">
+                  {previewLoading && (
+                    <div className="flex flex-col items-center justify-center gap-3 py-12">
+                      <div className="relative w-12 h-12">
+                        <div className="absolute inset-0 rounded-full border-2 border-indigo-500/20"></div>
+                        <div className="absolute inset-0 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
+                      </div>
+                      <div className="text-xs font-bold theme-heading">Decrypting AES-256 Ciphertext in RAM...</div>
+                      <div className="text-[11px] theme-muted font-mono">Zero disk plaintext footprint</div>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData?.category === 'image' && (
+                    <div className="w-full h-full flex flex-col items-center justify-center">
+                      <div className="max-h-[60vh] max-w-full overflow-auto rounded-2xl border border-slate-800/80 p-2 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] shadow-inner">
+                        <img src={previewData.raw_url} alt="Preview" className="max-h-[55vh] max-w-full object-contain rounded-xl mx-auto shadow-2xl" />
+                      </div>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData?.category === 'text' && (
+                    <div className="w-full h-full flex flex-col">
+                      <div className="flex items-center justify-between text-[11px] theme-muted font-mono mb-2 px-1">
+                        <span>
+                          {previewData.content_truncated
+                            ? `Preview capped at 1.5 MB (Total: ${formatFileSize(previewData.file_size)})`
+                            : `${previewData.lines_count || 0} lines • ${previewData.char_count || 0} characters`}
+                        </span>
+                        <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                          UTF-8 Decrypted Stream
+                        </span>
+                      </div>
+                      <div className="flex-1 max-h-[60vh] overflow-auto rounded-2xl bg-slate-950/95 border border-slate-800 p-4 font-mono text-xs text-slate-200 select-text shadow-inner">
+                        <pre className="whitespace-pre-wrap break-words leading-relaxed">
+                          {previewData.content_truncated
+                            ? (previewData.message || 'File exceeds 1.5 MB inline preview cap. Click Download to view full decrypted file.')
+                            : (previewData.content || '')}
+                        </pre>
+                      </div>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData?.category === 'pdf' && (
+                    <div className="w-full h-full flex flex-col">
+                      <iframe src={previewData.raw_url} className="w-full h-[60vh] rounded-2xl border border-slate-800 bg-slate-900 shadow-inner"></iframe>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData?.category === 'audio' && (
+                    <div className="w-full flex flex-col items-center justify-center py-10 gap-4">
+                      <audio src={previewData.raw_url} controls className="w-full max-w-md"></audio>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData?.category === 'video' && (
+                    <div className="w-full flex flex-col items-center justify-center">
+                      <video src={previewData.raw_url} controls className="max-h-[60vh] max-w-full rounded-2xl border border-slate-800 shadow-2xl"></video>
+                    </div>
+                  )}
+
+                  {!previewLoading && previewData && !['image', 'text', 'pdf', 'audio', 'video'].includes(previewData.category) && (
+                    <div className="w-full max-w-2xl mx-auto space-y-4">
+                      <div className="p-6 rounded-3xl card-colorful border border-indigo-500/30 space-y-5">
+                        <div className="flex items-center gap-4">
+                          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600/30 to-indigo-600/20 text-brand-400 flex items-center justify-center border border-brand-500/40 flex-shrink-0">
+                            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                          </div>
+                          <div>
+                            <h4 className="text-base font-extrabold theme-heading">AES-256-GCM Sealed Binary Container</h4>
+                            <p className="text-xs theme-muted mt-0.5">High-entropy binary file protected at-rest in tenant storage jail.</p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                            <span className="text-[10px] uppercase font-bold tracking-wider theme-muted block mb-1">Cipher Suite</span>
+                            <span className="font-mono text-cyan-400 font-bold">{previewData.cipher_suite}</span>
+                          </div>
+                          <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                            <span className="text-[10px] uppercase font-bold tracking-wider theme-muted block mb-1">Decrypted Payload</span>
+                            <span className="font-mono text-emerald-400 font-bold">{formatFileSize(previewData.file_size)}</span>
+                          </div>
+                          <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                            <span className="text-[10px] uppercase font-bold tracking-wider theme-muted block mb-1">Storage Status</span>
+                            <span className="font-mono text-indigo-400 font-bold">Chroot Isolated (VFS Jail)</span>
+                          </div>
+                          <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                            <span className="text-[10px] uppercase font-bold tracking-wider theme-muted block mb-1">Integrity Check</span>
+                            <span className="font-mono text-emerald-400 font-bold">128-bit Poly1305/GCM Tag Verified</span>
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+                          <span className="text-[10px] uppercase font-bold tracking-wider theme-muted block">SHA-256 Cryptographic Hash</span>
+                          <div className="font-mono text-[11px] text-cyan-400 break-all select-all flex items-center justify-between gap-2">
+                            <span>{previewData.sha256}</span>
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(previewData.sha256 || '', 'SHA-256 copied!')}
+                              className="text-indigo-400 hover:text-indigo-300 font-sans text-xs underline font-bold flex-shrink-0"
+                            >
+                              Copy
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 text-center">
+                          <a
+                            href={previewData.download_url}
+                            className="w-full py-3 px-6 bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-2xl shadow-xl shadow-brand-600/30 transition transform active:scale-95 inline-flex items-center justify-center gap-2"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>Decrypt &amp; Download Binary File</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Delete File Modal */}
+          {deleteTargetPath && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <div className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-center space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto border border-rose-500/30">
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-base font-bold theme-heading">Permanently Delete File?</h3>
+                  <p className="text-xs theme-muted mt-1">Target: <span className="font-mono text-rose-500 font-bold">{deleteTargetPath}</span></p>
+                  <p className="text-[11px] theme-muted mt-0.5">This will irreversibly purge the encrypted ciphertext from physical disk.</p>
+                </div>
+                <div className="flex items-center gap-3 pt-2">
+                  <button type="button" onClick={() => setDeleteTargetPath(null)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Cancel
+                  </button>
+                  <button type="button" onClick={handleConfirmDeleteFile} className="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-600/30 transition">
+                    Yes, Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Create Folder Modal */}
+          {showFolderModal && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleCreateFolder} className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-indigo-500/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold theme-heading">Create Encrypted Vault Folder</h3>
+                  <button type="button" onClick={() => setShowFolderModal(false)} className="text-sm font-bold theme-muted hover:theme-heading">&times;</button>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Folder Virtual Path</label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={folderInput}
+                    onChange={e => setFolderInput(e.target.value)}
+                    placeholder="/finance/2026"
+                    className="w-full px-4 py-2.5 theme-input rounded-xl border text-xs font-mono font-semibold focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-3 pt-1">
+                  <button type="button" onClick={() => setShowFolderModal(false)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Cancel
+                  </button>
+                  <button type="submit" className="w-1/2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30 transition">
+                    Create Folder
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Remove Empty Folder Modal */}
+          {showDeleteFolderModal && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleDeleteFolder} className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-amber-500/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold theme-heading">Remove Empty Vault Folder</h3>
+                  <button type="button" onClick={() => setShowDeleteFolderModal(false)} className="text-sm font-bold theme-muted hover:theme-heading">&times;</button>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">Select Folder to Remove</label>
+                  <select
+                    required
+                    value={deleteFolderTarget}
+                    onChange={e => setDeleteFolderTarget(e.target.value)}
+                    className="w-full px-4 py-2.5 theme-input rounded-xl border text-xs font-mono font-semibold focus:outline-none"
+                  >
+                    {subfolders.length > 0 ? (
+                      subfolders.map(fld => <option key={fld} value={fld}>{fld}</option>)
+                    ) : (
+                      <option value="">No subfolders available</option>
+                    )}
+                  </select>
+                  <p className="text-[11px] theme-muted mt-1.5">Only empty folders can be removed safely.</p>
+                </div>
+                <div className="flex items-center gap-3 pt-1">
+                  <button type="button" onClick={() => setShowDeleteFolderModal(false)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Cancel
+                  </button>
+                  <button type="submit" className="w-1/2 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs shadow-lg shadow-amber-600/30 transition">
+                    Remove Folder
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Rename File Modal */}
+          {renameTargetPath && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleRenameSubmit} className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-indigo-500/30 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold theme-heading">Rename or Move Encrypted File</h3>
+                  <button type="button" onClick={() => setRenameTargetPath(null)} className="text-sm font-bold theme-muted hover:theme-heading">&times;</button>
+                </div>
+                <div className="text-xs theme-muted">
+                  Current: <span className="font-mono text-cyan-400 font-bold break-all">{renameTargetPath}</span>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider theme-muted mb-1.5">New Virtual Path</label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={renameNewPath}
+                    onChange={e => setRenameNewPath(e.target.value)}
+                    placeholder="/new-name.ext"
+                    className="w-full px-4 py-2.5 theme-input rounded-xl border text-xs font-mono font-semibold focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-3 pt-1">
+                  <button type="button" onClick={() => setRenameTargetPath(null)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Cancel
+                  </button>
+                  <button type="submit" className="w-1/2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30 transition">
+                    Save New Path
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* External Share Link Modal */}
+          {shareTargetPath !== null && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <form onSubmit={handleCreateShare} className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-emerald-500/30 space-y-4">
+                <h3 className="text-base font-bold theme-heading">Create Secure External Share Link</h3>
+                <p className="text-xs theme-muted font-mono truncate">{shareTargetPath}</p>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider theme-muted mb-1">Optional Password</label>
+                  <input
+                    type="password"
+                    value={sharePassword}
+                    onChange={e => setSharePassword(e.target.value)}
+                    placeholder="Leave empty for no password"
+                    className="w-full px-4 py-2.5 theme-input rounded-xl border text-xs focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider theme-muted mb-1">Expiry (Hours)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={shareExpiryHours}
+                      onChange={e => setShareExpiryHours(e.target.value)}
+                      className="w-full px-3 py-2 theme-input rounded-xl border text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider theme-muted mb-1">Max Downloads (0=∞)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={shareMaxDownloads}
+                      onChange={e => setShareMaxDownloads(e.target.value)}
+                      className="w-full px-3 py-2 theme-input rounded-xl border text-xs font-mono"
+                    />
+                  </div>
+                </div>
+                {shareResultUrl && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1">
+                    <div className="font-bold text-emerald-400">Share Link Ready:</div>
+                    <div className="font-mono break-all text-sky-400">{shareResultUrl}</div>
+                  </div>
+                )}
+                <div className="flex items-center gap-3 pt-1">
+                  <button type="button" onClick={() => setShareTargetPath(null)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Close
+                  </button>
+                  <button type="submit" disabled={shareBusy} className="w-1/2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/30 transition">
+                    {shareBusy ? 'Creating...' : 'Generate Share Link'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Delete SSH Key Confirmation Modal */}
+          {deleteKeyId !== null && (
+            <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+              <div className="card-colorful w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-500/30 text-center space-y-4">
+                <h3 className="text-base font-bold theme-heading">Remove SSH Public Key?</h3>
+                <p className="text-xs theme-muted">Key #<span className="font-mono font-bold text-rose-400">{deleteKeyId}</span> will immediately lose passwordless SFTP access.</p>
+                <div className="flex items-center gap-3 pt-1">
+                  <button type="button" onClick={() => setDeleteKeyId(null)} className="w-1/2 py-2.5 rounded-xl card-colorful theme-muted font-bold text-xs hover:theme-heading transition">
+                    Cancel
+                  </button>
+                  <button type="button" onClick={handleConfirmDeleteKey} className="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg shadow-rose-600/30 transition">
+                    Remove Key
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<ClientPortalApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
