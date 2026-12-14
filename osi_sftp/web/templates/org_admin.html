@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ org.name }} — Organization Admin Console | OSI Secure SFTP Vault</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root, body.theme-enterprise {
+      --bg-app: #f1f5f9;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.12) 0px, transparent 48%),
+                 radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 48%),
+                 radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 55%),
+                 #f1f5f9;
+      --bg-sidebar: rgba(255, 255, 255, 0.92);
+      --bg-header: rgba(255, 255, 255, 0.84);
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-subtle: #f8fafc;
+      --text-heading: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border-subtle: rgba(203, 213, 225, 0.78);
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
+      --table-hdr: #f8fafc;
+      --card-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    body.theme-obsidian {
+      --bg-app: #020617;
+      --bg-mesh: radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.13) 0px, transparent 46%),
+                 radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.16) 0px, transparent 48%),
+                 radial-gradient(at 60% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 55%),
+                 #020617;
+      --bg-sidebar: rgba(15, 23, 42, 0.92);
+      --bg-header: rgba(15, 23, 42, 0.82);
+      --bg-card: rgba(15, 23, 42, 0.84);
+      --bg-subtle: rgba(2, 6, 23, 0.65);
+      --text-heading: #f8fafc;
+      --text-body: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(51, 65, 85, 0.72);
+      --input-bg: rgba(2, 6, 23, 0.85);
+      --input-border: #334155;
+      --table-hdr: rgba(30, 41, 59, 0.58);
+      --card-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    body {
+      background: var(--bg-mesh);
+      background-attachment: fixed;
+      color: var(--text-body);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .sidebar-glass { background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle); backdrop-filter: blur(20px); }
+    .header-glass { background: var(--bg-header); border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(20px); }
+    .glass-card { background: var(--bg-card); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow); backdrop-filter: blur(18px); }
+    .kpi-card { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .kpi-card:hover { transform: translateY(-2px); border-color: rgba(99, 102, 241, 0.5); }
+    .sub-box { background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+    .theme-heading { color: var(--text-heading); }
+    .theme-muted { color: var(--text-muted); }
+    .theme-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-heading); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .theme-input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+    .theme-table-hdr { background: var(--table-hdr); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeUp 0.22s ease-out; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+  </style>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="root" class="min-h-screen flex w-full overflow-x-hidden"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      org: {{ org | tojson }},
+      admin_user: {
+        id: {{ admin_user.id | tojson }},
+        username: {{ admin_user.username | tojson }},
+        role: {{ admin_user.role | tojson }}
+      }
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useMemo } = React;
+
+    function formatBytes(bytes) {
+      const b = Number(bytes || 0);
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function avatarGrad(name) {
+      const grads = [
+        'from-sky-500 to-indigo-600',
+        'from-emerald-500 to-teal-600',
+        'from-violet-500 to-purple-600',
+        'from-amber-500 to-orange-600',
+        'from-rose-500 to-pink-600',
+      ];
+      let sum = 0;
+      for (let i = 0; i < (name || '').length; i++) sum += name.charCodeAt(i);
+      return grads[sum % grads.length];
+    }
+
+    function Icon({ name, className = 'w-4 h-4' }) {
+      const props = {
+        className,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true'
+      };
+      switch (name) {
+        case 'grid':
+          return <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></svg>;
+        case 'folder':
+          return <svg {...props}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>;
+        case 'users':
+          return <svg {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
+        case 'shield':
+          return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>;
+        case 'clock':
+          return <svg {...props}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>;
+        case 'layers':
+          return <svg {...props}><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>;
+        case 'activity':
+          return <svg {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>;
+        case 'audit':
+          return <svg {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><path d="m9 15 2 2 4-4" /></svg>;
+        case 'refresh':
+          return <svg {...props}><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>;
+        case 'sun':
+          return <svg {...props}><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>;
+        case 'moon':
+          return <svg {...props}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>;
+        case 'menu':
+          return <svg {...props}><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>;
+        case 'terminal':
+          return <svg {...props}><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg>;
+        case 'copy':
+          return <svg {...props}><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>;
+        case 'play':
+          return <svg {...props}><polygon points="6 3 20 12 6 21 6 3" /></svg>;
+        case 'upload':
+          return <svg {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>;
+        case 'key':
+          return <svg {...props}><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6" /><path d="m15.5 7.5 3 3L22 7l-3-3" /></svg>;
+        case 'lock':
+          return <svg {...props}><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>;
+        case 'check':
+          return <svg {...props}><polyline points="20 6 9 17 4 12" /></svg>;
+        case 'alert':
+          return <svg {...props}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>;
+        case 'logout':
+          return <svg {...props}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>;
+        case 'external':
+          return <svg {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>;
+        default:
+          return null;
+      }
+    }
+
+    function OrgAdminApp() {
+      const init = window.__INITIAL_DATA__ || {};
+      const [org, setOrg] = useState(init.org || {});
+      const adminUser = init.admin_user || {};
+      const orgSlug = org.slug || '';
+
+      const [theme, setTheme] = useState(() => {
+        const s = localStorage.getItem('osi_org_theme');
+        return (s === 'enterprise' || s === 'luminous') ? 'enterprise' : 'obsidian';
+      });
+      const [tab, setTab] = useState(() => {
+        const h = (window.location.hash || '').replace('#', '').toLowerCase();
+        return ['overview', 'files', 'users', 'groups', 'automations', 'enterprise', 'sessions', 'audit'].includes(h) ? h : 'overview';
+      });
+      const [mobileNavOpen, setMobileNavOpen] = useState(false);
+      const [endpointMode, setEndpointMode] = useState('cli');
+
+      const [usedBytes, setUsedBytes] = useState(0);
+      const [users, setUsers] = useState([]);
+      const [totalUsers, setTotalUsers] = useState(0);
+      const [userQ, setUserQ] = useState('');
+      const [userOffset, setUserOffset] = useState(0);
+      const pageSize = 50;
+
+      // Vault Explorer State
+      const [orgFiles, setOrgFiles] = useState([]);
+      const [orgFolders, setOrgFolders] = useState(['/']);
+      const [uploadFolder, setUploadFolder] = useState('/');
+      const [uploadFile, setUploadFile] = useState(null);
+      const [newFolderPath, setNewFolderPath] = useState('');
+      const [shareLinks, setShareLinks] = useState([]);
+      const [shareModalPath, setShareModalPath] = useState(null);
+      const [sharePw, setSharePw] = useState('');
+      const [shareHrs, setShareHrs] = useState(24);
+      const [shareMaxDl, setShareMaxDl] = useState(0);
+      const [shareCreatedUrl, setShareCreatedUrl] = useState('');
+
+      const [groups, setGroups] = useState([]);
+      const [groupMembers, setGroupMembers] = useState([]);
+      const [acls, setAcls] = useState([]);
+      const [automations, setAutomations] = useState([]);
+      const [scheduledTransfers, setScheduledTransfers] = useState([]);
+      const [transferJobs, setTransferJobs] = useState([]);
+      const [runningScheduleId, setRunningScheduleId] = useState('');
+      const [workspaces, setWorkspaces] = useState([]);
+      const [apiKeys, setApiKeys] = useState([]);
+      const [newRawApiKey, setNewRawApiKey] = useState('');
+      const [inboxes, setInboxes] = useState([]);
+      const [newInboxUrl, setNewInboxUrl] = useState('');
+      const [partnerChannels, setPartnerChannels] = useState([]);
+      const [sessions, setSessions] = useState([]);
+      const [auditLogs, setAuditLogs] = useState([]);
+      const [auditFilter, setAuditFilter] = useState('ALL');
+      const [auditQ, setAuditQ] = useState('');
+      const [chainStatus, setChainStatus] = useState(null);
+      const [toasts, setToasts] = useState([]);
+      const [syncing, setSyncing] = useState(false);
+
+      // Modals
+      const [editUser, setEditUser] = useState(null);
+      const [sshUser, setSshUser] = useState(null);
+      const [sshKeys, setSshKeys] = useState([]);
+      const [sshKeyForm, setSshKeyForm] = useState({ key_title: '', public_key: '' });
+
+      // Org Security Policy Form
+      const [orgSec, setOrgSec] = useState({ allowed_ips: org.allowed_ips || '*', webhook_url: org.webhook_url || '' });
+
+      // Forms
+      const [uForm, setUForm] = useState({ username: '', email: '', password: '', role: 'member', home_dir: '/', allowed_ips: '*' });
+      const [invForm, setInvForm] = useState({ email: '', role: 'member', home_dir: '/' });
+      const [invLink, setInvLink] = useState('');
+      const [gForm, setGForm] = useState({ name: '', description: '' });
+      const [gmForm, setGmForm] = useState({ group_id: '', user_id: '' });
+      const [aclForm, setAclForm] = useState({
+        folder_path: '/shared', subject_type: 'group', subject_id: '',
+        can_list: true, can_read: true, can_write: false, can_delete: false, can_mkdir: false, can_rename: false
+      });
+      const [autoForm, setAutoForm] = useState({
+        name: '', source_pattern: '/daily_reports/*', allowed_extensions: '',
+        action_type: 'COPY', target_org_id: '', target_folder: '/processed'
+      });
+      const [schForm, setSchForm] = useState({
+        name: '', source_pattern: '/outbound/*.csv', allowed_extensions: '.csv',
+        action_type: 'FANOUT_TO_USERS', target_org_id: '', target_group_id: '',
+        target_folder: '/dispatches/{username}', schedule_expr: '0 2 * * *', max_concurrency: 32
+      });
+      const [wsForm, setWsForm] = useState({ name: '', root_folder: '/workspace', description: '' });
+      const [akForm, setAkForm] = useState({ name: '', expiry_days: 90 });
+      const [ibForm, setIbForm] = useState({ title: '', target_folder: '/inbox', password: '', allowed_extensions: '', max_file_mb: 100, expiry_hours: 72 });
+
+      useEffect(() => {
+        document.body.classList.remove('theme-enterprise', 'theme-obsidian');
+        document.body.classList.add('theme-' + theme);
+        document.documentElement.classList.toggle('dark', theme === 'obsidian');
+        localStorage.setItem('osi_org_theme', theme === 'enterprise' ? 'luminous' : 'obsidian');
+      }, [theme]);
+
+      const switchTab = (next) => {
+        setTab(next);
+        setMobileNavOpen(false);
+        if (history.replaceState) history.replaceState(null, null, '#' + next);
+      };
+
+      const addToast = useCallback((message, type = 'success') => {
+        const id = Date.now() + Math.random();
+        setToasts(prev => [...prev, { id, message, type }]);
+        setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3800);
+      }, []);
+
+      const copyText = useCallback((text, label = 'Copied to clipboard!') => {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => addToast(label, 'success')).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); addToast(label, 'success'); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+      }, [addToast]);
+
+      const api = useCallback(async (path, body) => {
+        const res = await fetch(`/org/${orgSlug}/api/${path}`, {
+          method: body ? 'POST' : 'GET',
+          headers: body ? { 'Content-Type': 'application/json' } : {},
+          body: body ? JSON.stringify(body) : undefined
+        });
+        return res.json();
+      }, [orgSlug]);
+
+      const refreshFiles = useCallback(async () => {
+        try {
+          const f = await api('files');
+          setOrgFiles(f.files || []);
+          setOrgFolders(f.folders || ['/']);
+        } catch (_) {}
+      }, [api]);
+
+      const refresh = useCallback(async (qVal = userQ, offVal = userOffset, showToast = false) => {
+        setSyncing(true);
+        try {
+          const params = new URLSearchParams({ q: qVal, limit: String(pageSize), offset: String(offVal) });
+          const [d, f] = await Promise.all([api(`telemetry?${params.toString()}`), api('files')]);
+          if (d.organization) {
+            setOrg(d.organization);
+            setOrgSec({ allowed_ips: d.organization.allowed_ips || '*', webhook_url: d.organization.webhook_url || '' });
+          }
+          setUsedBytes(d.used_storage_bytes || 0);
+          setUsers(d.users || []);
+          setTotalUsers(d.total_users ?? (d.users || []).length);
+          setGroups(d.groups || []);
+          setGroupMembers(d.group_members || []);
+          setAcls(d.folder_acls || []);
+          setShareLinks(d.share_links || []);
+          setAutomations(d.automations || []);
+          setScheduledTransfers(d.scheduled_transfers || []);
+          setTransferJobs(d.transfer_jobs || []);
+          setWorkspaces(d.workspaces || []);
+          setApiKeys(d.api_keys || []);
+          setInboxes(d.inboxes || []);
+          setPartnerChannels(d.partner_channels || []);
+          setSessions(d.active_sessions || []);
+          setAuditLogs(d.audit_logs || []);
+          setOrgFiles(f.files || []);
+          setOrgFolders(f.folders || ['/']);
+          if (showToast) addToast('Organization console synced!');
+        } catch (_) {
+          if (showToast) addToast('Failed to sync telemetry', 'error');
+        } finally {
+          setSyncing(false);
+        }
+      }, [api, userQ, userOffset, addToast]);
+
+      useEffect(() => { refresh(userQ, userOffset); }, [userQ, userOffset]);
+
+      useEffect(() => {
+        if (groups.length && !gmForm.group_id) setGmForm(f => ({ ...f, group_id: groups[0].id }));
+        if (users.length && !gmForm.user_id) setGmForm(f => ({ ...f, user_id: users[0].id }));
+      }, [groups, users]);
+
+      useEffect(() => {
+        const list = aclForm.subject_type === 'group' ? groups : users;
+        if (list.length && !list.some(x => x.id === aclForm.subject_id)) {
+          setAclForm(f => ({ ...f, subject_id: list[0].id }));
+        }
+      }, [aclForm.subject_type, groups, users]);
+
+      // --- Handlers ---
+      const saveOrgSettings = async (e) => {
+        e.preventDefault();
+        const r = await api('settings', orgSec);
+        addToast(r.success ? 'Organization IP & Webhook policy saved!' : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const createFolder = async (e) => {
+        e.preventDefault();
+        if (!newFolderPath.trim()) return;
+        const r = await api('files/mkdir', { folder_path: newFolderPath });
+        addToast(r.success ? `Folder '${r.folder_path}' created` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        if (r.success) setNewFolderPath('');
+        refreshFiles();
+      };
+
+      const uploadVaultFile = async (e) => {
+        e.preventDefault();
+        if (!uploadFile) return;
+        const fd = new FormData();
+        fd.append('file', uploadFile);
+        fd.append('folder', uploadFolder);
+        const res = await fetch(`/org/${orgSlug}/api/files/upload`, { method: 'POST', body: fd });
+        const r = await res.json();
+        addToast(r.success ? `Encrypted '${r.virtual_path}' (${formatBytes(r.size_bytes)})` : (r.error || 'Upload failed'), r.success ? 'success' : 'error');
+        if (r.success) setUploadFile(null);
+        refresh();
+      };
+
+      const deleteVaultFile = async (vpath) => {
+        if (!confirm(`Delete encrypted file '${vpath}'?`)) return;
+        const r = await api('files/delete', { virtual_path: vpath });
+        addToast(r.success ? `Deleted '${vpath}'` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const createShare = async (e) => {
+        e.preventDefault();
+        const r = await api('shares/create', {
+          virtual_path: shareModalPath,
+          password: sharePw,
+          expiry_hours: Number(shareHrs) || 24,
+          max_downloads: Number(shareMaxDl) || 0,
+        });
+        if (r.success) {
+          setShareCreatedUrl(r.share_url);
+          addToast('External share link created!');
+          refresh();
+        } else addToast(r.error || 'Failed', 'error');
+      };
+
+      const createUser = async (e) => {
+        e.preventDefault();
+        const r = await api('users/create', uForm);
+        addToast(r.success ? `Created user '${orgSlug}/${uForm.username}'` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        if (r.success) setUForm({ username: '', email: '', password: '', role: 'member', home_dir: '/', allowed_ips: '*' });
+        refresh();
+      };
+
+      const inviteUser = async (e) => {
+        e.preventDefault();
+        const r = await api('users/invite', invForm);
+        if (r.success) setInvLink(r.invite_url);
+        addToast(r.success ? 'Onboarding invite link ready!' : (r.error || 'Failed'), r.success ? 'success' : 'error');
+      };
+
+      const toggleUser = async (user_id, is_active) => {
+        const r = await api('users/toggle', { user_id, is_active });
+        addToast(r.success ? (is_active ? 'User activated' : 'Access denied & active SFTP kicked') : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const deleteUser = async (user_id, uname) => {
+        if (!confirm(`Permanently delete '${uname}' from ${orgSlug}?`)) return;
+        const r = await api('users/delete', { user_id });
+        addToast(r.success ? 'User removed' : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const saveUserSecurity = async (e) => {
+        e.preventDefault();
+        if (!editUser) return;
+        const r = await api('users/security', {
+          user_id: editUser.id,
+          role: editUser.role,
+          home_dir: editUser.home_dir,
+          allowed_ips: editUser.allowed_ips,
+          permissions: editUser.permissions,
+        });
+        addToast(r.success ? `Updated rules for '${editUser.username}'` : (r.error || 'Update failed'), r.success ? 'success' : 'error');
+        if (r.success) setEditUser(null);
+        refresh();
+      };
+
+      const openUserSshModal = async (u) => {
+        setSshUser(u);
+        setSshKeyForm({ key_title: '', public_key: '' });
+        const d = await api(`users/${u.id}/keys`);
+        setSshKeys(d.keys || []);
+      };
+
+      const addUserSshKey = async (e) => {
+        e.preventDefault();
+        if (!sshUser) return;
+        const r = await api(`users/${sshUser.id}/keys/add`, sshKeyForm);
+        addToast(r.success ? 'SSH public key added!' : (r.error || 'Invalid key'), r.success ? 'success' : 'error');
+        if (r.success) {
+          setSshKeyForm({ key_title: '', public_key: '' });
+          const d = await api(`users/${sshUser.id}/keys`);
+          setSshKeys(d.keys || []);
+        }
+      };
+
+      const deleteUserSshKey = async (key_id) => {
+        if (!sshUser) return;
+        await api(`users/${sshUser.id}/keys/delete`, { key_id });
+        const d = await api(`users/${sshUser.id}/keys`);
+        setSshKeys(d.keys || []);
+        addToast('SSH key removed');
+      };
+
+      const createGroup = async (e) => {
+        e.preventDefault();
+        const r = await api('groups/create', gForm);
+        addToast(r.success ? `Group '${gForm.name}' created` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        if (r.success) setGForm({ name: '', description: '' });
+        refresh();
+      };
+
+      const manageGroupMember = async (group_id, user_id, action) => {
+        const r = await api('groups/members', { group_id, user_id, action });
+        addToast(r.success ? (action === 'remove' ? 'Removed from group' : 'Assigned to group!') : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const setFolderAcl = async (e) => {
+        e.preventDefault();
+        const r = await api('acls/set', aclForm);
+        addToast(r.success ? `Saved ACL on '${aclForm.folder_path}'` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const createAutomation = async (e) => {
+        e.preventDefault();
+        const r = await api('automations/create', autoForm);
+        addToast(r.success ? `Automation '${autoForm.name}' active!` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        if (r.success) setAutoForm({ name: '', source_pattern: '/daily_reports/*', allowed_extensions: '', action_type: 'COPY', target_org_id: '', target_folder: '/processed' });
+        refresh();
+      };
+
+      const createSchedule = async (e) => {
+        e.preventDefault();
+        const r = await api('schedules/create', { ...schForm, max_concurrency: Number(schForm.max_concurrency) || 32 });
+        addToast(r.success ? `Scheduled job '${schForm.name}' armed!` : (r.error || 'Invalid schedule'), r.success ? 'success' : 'error');
+        if (r.success) setSchForm({
+          name: '', source_pattern: '/outbound/*.csv', allowed_extensions: '.csv',
+          action_type: 'FANOUT_TO_USERS', target_org_id: '', target_group_id: '',
+          target_folder: '/dispatches/{username}', schedule_expr: '0 2 * * *', max_concurrency: 32
+        });
+        refresh();
+      };
+
+      const runScheduleNow = async (schedule_id, name) => {
+        setRunningScheduleId(schedule_id);
+        addToast(`Dispatching '${name}' across workers...`);
+        try {
+          const r = await api('schedules/run-now', { schedule_id });
+          if (r.success) {
+            const st = r.result || {};
+            addToast(`Job ${st.status}: ${st.completed || 0}/${st.total || 0} delivered`, st.failed > 0 ? 'error' : 'success');
+          } else addToast(r.error || 'Dispatch failed', 'error');
+          refresh();
+        } finally {
+          setRunningScheduleId('');
+        }
+      };
+
+      const createWorkspace = async (e) => {
+        e.preventDefault();
+        const r = await api('workspaces/create', wsForm);
+        addToast(r.success ? `Workspace '${wsForm.name}' created` : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        if (r.success) setWsForm({ name: '', root_folder: '/workspace', description: '' });
+        refresh();
+      };
+
+      const createApiKey = async (e) => {
+        e.preventDefault();
+        const r = await api('apikeys/create', { ...akForm, expiry_days: Number(akForm.expiry_days) });
+        if (r.success) {
+          setNewRawApiKey(r.api_key_record.api_key);
+          setAkForm({ name: '', expiry_days: 90 });
+          addToast('API Key issued — copy it now!');
+        } else addToast(r.error || 'Failed', 'error');
+        refresh();
+      };
+
+      const createInbox = async (e) => {
+        e.preventDefault();
+        const r = await api('inboxes/create', {
+          ...ibForm,
+          max_file_mb: Number(ibForm.max_file_mb),
+          expiry_hours: Number(ibForm.expiry_hours),
+        });
+        if (r.success) {
+          setNewInboxUrl(r.inbox_url);
+          addToast('External encrypted inbox created!');
+        } else addToast(r.error || 'Failed', 'error');
+        refresh();
+      };
+
+      const kickOrgSession = async (session_id) => {
+        const r = await api('sessions/kick', { session_id });
+        addToast(r.success ? 'Live SFTP channel terminated!' : (r.error || 'Failed'), r.success ? 'success' : 'error');
+        refresh();
+      };
+
+      const verifyAuditChain = async () => {
+        const r = await api('audit/verify');
+        setChainStatus(r);
+        addToast(r.valid ? `Audit Chain VALID (${r.verified_entries} verified)` : 'Audit integrity mismatch!', r.valid ? 'success' : 'error');
+      };
+
+      const quotaBytes = Number(org.quota_bytes || 0);
+      const quotaPct = quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10) : 0;
+      const outChannels = partnerChannels.filter(c => c.source_org_id === org.id && c.is_active);
+      const activeUsersCount = users.filter(u => u.is_active).length;
+
+      const filteredLogs = useMemo(() => {
+        return auditLogs.filter(l => {
+          if (auditFilter !== 'ALL' && l.action !== auditFilter) return false;
+          if (auditQ.trim()) {
+            const q = auditQ.toLowerCase();
+            return (l.action || '').toLowerCase().includes(q) || (l.details || '').toLowerCase().includes(q) || (l.ip_address || '').includes(q);
+          }
+          return true;
+        });
+      }, [auditLogs, auditFilter, auditQ]);
+
+      const navItems = [
+        { id: 'overview', icon: 'grid', label: 'Command Center', badge: null },
+        { id: 'files', icon: 'folder', label: 'Vault Files & Shares', badge: orgFiles.length },
+        { id: 'users', icon: 'users', label: 'Clients & Users', badge: totalUsers },
+        { id: 'groups', icon: 'shield', label: 'Groups & ACLs', badge: acls.length },
+        { id: 'automations', icon: 'clock', label: 'Automations & Cron', badge: automations.filter(a => a.is_active).length + scheduledTransfers.filter(s => s.is_active).length },
+        { id: 'enterprise', icon: 'layers', label: 'Workspaces & API', badge: workspaces.length + inboxes.filter(i => i.is_active).length },
+        { id: 'sessions', icon: 'activity', label: 'Live Channels', badge: sessions.length },
+        { id: 'audit', icon: 'audit', label: 'Org Audit Log', badge: auditLogs.length },
+      ];
+
+      const tabTitle = (navItems.find(n => n.id === tab) || {}).label || 'Command Center';
+      const sftpHost = org.custom_domain || window.location.hostname || 'localhost';
+      const endpointValues = {
+        cli: `sftp -P 2222 ${orgSlug}/username@${sftpHost}`,
+        uri: `sftp://${orgSlug}%2Fusername@${sftpHost}:2222`,
+        winscp: `Host: ${sftpHost} | Port: 2222 | User: ${orgSlug}/username`
+      };
+
+      const SidebarBody = () => (
+        <div className="h-full flex flex-col justify-between p-4 overflow-y-auto">
+          <div className="space-y-5">
+            <div className="flex items-center gap-3 px-1.5 pt-1">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-cyan-400 flex items-center justify-center text-white font-black shadow-lg shadow-indigo-500/30 flex-shrink-0 ring-1 ring-white/20">
+                {(org.name || 'O').slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold theme-heading truncate">{org.name}</div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-[11px] font-mono text-sky-500 truncate">{orgSlug}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 text-[9px] font-extrabold uppercase tracking-wider flex-shrink-0">
+                    {(org.plan_tier || 'enterprise')}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="sub-box rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold theme-muted">Vault Capacity</span>
+                <span className="font-mono font-bold theme-heading">{quotaPct}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-400 transition-all duration-500" style={{ width: `${Math.min(100, quotaPct)}%` }}></div>
+              </div>
+              <div className="flex items-center justify-between text-[10px] font-mono theme-muted">
+                <span>{formatBytes(usedBytes)}</span>
+                <span>{quotaBytes > 0 ? formatBytes(quotaBytes) : 'Unlimited'}</span>
+              </div>
+            </div>
+
+            <nav className="space-y-1">
+              {navItems.map(item => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => switchTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                      active
+                        ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-lg shadow-indigo-600/25'
+                        : 'theme-muted hover:theme-heading hover:bg-slate-200/50 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name={item.icon} className={`w-4 h-4 flex-shrink-0 ${active ? 'text-white' : 'text-sky-500'}`} />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== null && (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono flex-shrink-0 ${
+                        active ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-800 theme-muted'
+                      }`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="space-y-2.5 pt-4 mt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="sub-box rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center text-white text-[11px] font-black flex-shrink-0">
+                {(adminUser.username || 'A').slice(0, 1).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-extrabold theme-heading truncate">{adminUser.username}</div>
+                <div className="text-[10px] theme-muted truncate">Organization Admin</div>
+              </div>
+            </div>
+            <a href="/client/login" className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl sub-box text-xs font-bold text-sky-500 hover:border-sky-500 transition">
+              <Icon name="external" className="w-3.5 h-3.5" />
+              <span>Client Web Explorer</span>
+            </a>
+            <a href="/org/logout" className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-500 hover:bg-rose-500/20 transition">
+              <Icon name="logout" className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </a>
+          </div>
+        </div>
+      );
+
+      return (
+        <>
+          {mobileNavOpen && (
+            <div className="fixed inset-0 z-50 lg:hidden flex">
+              <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)}></div>
+              <aside className="relative z-10 w-72 max-w-[85vw] h-full sidebar-glass"><SidebarBody /></aside>
+            </div>
+          )}
+
+          <aside className="hidden lg:block w-[272px] flex-shrink-0 sidebar-glass sticky top-0 h-screen">
+            <SidebarBody />
+          </aside>
+
+          <div className="flex-1 min-w-0 flex flex-col">
+            <header className="header-glass sticky top-0 z-30 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <button onClick={() => setMobileNavOpen(true)} className="lg:hidden p-2 rounded-xl sub-box theme-heading hover:border-indigo-500 transition flex-shrink-0" aria-label="Open Menu">
+                  <Icon name="menu" className="w-4 h-4" />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[11px] theme-muted font-semibold truncate">
+                    <span className="truncate">{org.name}</span>
+                    <span>/</span>
+                    <span className="font-mono text-sky-500 truncate">{orgSlug}</span>
+                    {org.custom_domain && (
+                      <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 font-mono text-[10px]">
+                        {org.custom_domain}
+                      </span>
+                    )}
+                  </div>
+                  <h1 className="text-base sm:text-lg font-extrabold theme-heading truncate">{tabTitle}</h1>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/12 text-emerald-500 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                  AES-256-GCM Zero-Trust
+                </span>
+                <button onClick={() => refresh(userQ, userOffset, true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl sub-box text-xs font-bold hover:border-indigo-500 transition">
+                  <Icon name="refresh" className={`w-3.5 h-3.5 text-sky-500 ${syncing ? 'animate-spin' : ''}`} />
+                  <span className="hidden sm:inline">{syncing ? 'Syncing...' : 'Sync'}</span>
+                </button>
+                <button
+                  onClick={() => setTheme(t => t === 'obsidian' ? 'enterprise' : 'obsidian')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl sub-box text-xs font-bold hover:border-indigo-500 transition"
+                  title="Switch Theme"
+                >
+                  <Icon name={theme === 'obsidian' ? 'sun' : 'moon'} className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">{theme === 'obsidian' ? 'Light' : 'Dark'}</span>
+                </button>
+              </div>
+            </header>
+
+            <main className="p-4 sm:p-7 max-w-7xl w-full mx-auto space-y-6">
+              {/* 1. OVERVIEW COMMAND CENTER */}
+              {tab === 'overview' && (
+                <div className="space-y-6 fade-in-up">
+                  {/* Executive Hero Banner */}
+                  <div className="glass-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+                    <div className="absolute -right-14 -top-14 w-56 h-56 rounded-full bg-gradient-to-br from-indigo-500/15 via-sky-500/10 to-transparent pointer-events-none blur-2xl"></div>
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative">
+                      <div className="space-y-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[10px] font-extrabold uppercase tracking-wider">
+                            OSI Vault Organization Gateway
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-extrabold uppercase">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Tenant Isolated
+                          </span>
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-extrabold theme-heading tracking-tight truncate">
+                          {org.name} Operations Cockpit
+                        </h2>
+                        <p className="text-xs theme-muted max-w-2xl">
+                          Centralized management for client SFTP identities, cryptographic vault files, automated &amp; scheduled batch transfers, partner bridges, and audit compliance.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 flex-shrink-0">
+                        <button onClick={() => switchTab('automations')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition">
+                          <Icon name="clock" className="w-3.5 h-3.5" />
+                          <span>Schedule Batch</span>
+                        </button>
+                        <button onClick={() => switchTab('users')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl sub-box text-xs font-bold theme-heading hover:border-indigo-500 transition">
+                          <Icon name="users" className="w-3.5 h-3.5 text-sky-500" />
+                          <span>Add Clients</span>
+                        </button>
+                        <button onClick={() => switchTab('files')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl sub-box text-xs font-bold theme-heading hover:border-indigo-500 transition">
+                          <Icon name="upload" className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>Upload Vault</span>
+                        </button>
+                        <button onClick={() => { verifyAuditChain(); switchTab('audit'); }} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl sub-box text-xs font-bold theme-heading hover:border-emerald-500 transition">
+                          <Icon name="audit" className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>Verify Ledger</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4 Enterprise KPI Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {[
+                      { title: 'Clients & Users', val: `${totalUsers.toLocaleString()} / ${org.max_users === 0 ? '∞' : org.max_users.toLocaleString()}`, sub: `${activeUsersCount} active in current page`, icon: 'users', grad: 'from-sky-500 to-indigo-600', iconBg: 'bg-sky-500/15 text-sky-500' },
+                      { title: 'Encrypted Storage', val: formatBytes(usedBytes), sub: `${orgFiles.length} encrypted .osi files`, icon: 'lock', grad: 'from-indigo-500 to-purple-600', iconBg: 'bg-indigo-500/15 text-indigo-400' },
+                      { title: 'Automations & Cron', val: `${automations.filter(a => a.is_active).length} + ${scheduledTransfers.filter(s => s.is_active).length}`, sub: `${transferJobs.length} dispatch job(s) logged`, icon: 'clock', grad: 'from-emerald-500 to-teal-600', iconBg: 'bg-emerald-500/15 text-emerald-500' },
+                      { title: 'Live SFTP Channels', val: sessions.length, sub: `Plan: ${(org.plan_tier || 'enterprise').toUpperCase()} (${outChannels.length} partner bridge)`, icon: 'activity', grad: 'from-amber-500 to-orange-600', iconBg: 'bg-amber-500/15 text-amber-500' },
+                    ].map(card => (
+                      <div key={card.title} className="glass-card kpi-card rounded-2xl p-5 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] uppercase tracking-wider font-bold theme-muted">{card.title}</span>
+                          <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${card.iconBg}`}>
+                            <Icon name={card.icon} className="w-4 h-4" />
+                          </span>
+                        </div>
+                        <div className="text-2xl font-extrabold theme-heading tracking-tight">{card.val}</div>
+                        <div className="text-[11px] theme-muted truncate">{card.sub}</div>
+                        <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${card.grad}`}></div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Interactive SFTP Connection Switcher */}
+                  <div className="glass-card rounded-2xl p-5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center flex-shrink-0">
+                          <Icon name="terminal" className="w-4 h-4" />
+                        </span>
+                        <div>
+                          <div className="text-sm font-extrabold theme-heading">Organization SFTP Connection Gateway</div>
+                          <div className="text-[11px] theme-muted">
+                            Clients authenticate seamlessly via <code className="font-mono text-sky-500">{orgSlug}/username</code> or <code className="font-mono text-sky-500">username@{orgSlug}</code>.
+                          </div>
+                        </div>
+                      </div>
+                      <div className="inline-flex p-1 rounded-xl sub-box self-start sm:self-auto">
+                        {[['cli', 'OpenSSH CLI'], ['uri', 'SFTP URI'], ['winscp', 'WinSCP / FileZilla']].map(([m, label]) => (
+                          <button key={m} onClick={() => setEndpointMode(m)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${endpointMode === m ? 'bg-indigo-600 text-white shadow' : 'theme-muted hover:theme-heading'}`}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                      <code className="flex-1 px-4 py-2.5 rounded-xl sub-box font-mono text-xs text-sky-500 overflow-x-auto whitespace-nowrap">
+                        {endpointValues[endpointMode]}
+                      </code>
+                      <button onClick={() => copyText(endpointValues[endpointMode], 'Endpoint copied!')} className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex-shrink-0 transition">
+                        <Icon name="copy" className="w-3.5 h-3.5" />
+                        <span>Copy Command</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bottom Split: Policy Form + Recent Activity */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <form onSubmit={saveOrgSettings} className="glass-card rounded-2xl p-5 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold theme-heading">Organization Security &amp; Webhook Policy</h3>
+                          <p className="text-[11px] theme-muted">Global IP whitelist &amp; signed webhook events across <code>{orgSlug}</code>.</p>
+                        </div>
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex-shrink-0">Save Policy</button>
+                      </div>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold theme-muted mb-1">Org-Wide Allowed IPs / CIDRs</label>
+                          <input value={orgSec.allowed_ips} onChange={e => setOrgSec({ ...orgSec, allowed_ips: e.target.value })} placeholder="* or 203.0.113.0/24" className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold theme-muted mb-1">Event Webhook URL (HMAC-SHA256 Signed)</label>
+                          <input value={orgSec.webhook_url} onChange={e => setOrgSec({ ...orgSec, webhook_url: e.target.value })} placeholder="https://api.yourcompany.com/sftp-events" className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        </div>
+                      </div>
+                    </form>
+
+                    <div className="glass-card rounded-2xl p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-extrabold theme-heading">Recent Dispatch &amp; Security Feed</h3>
+                        <button onClick={() => switchTab('audit')} className="text-[11px] font-bold text-sky-500 hover:underline">View Full Ledger &rarr;</button>
+                      </div>
+                      <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                        {auditLogs.slice(0, 6).map(l => (
+                          <div key={l.id} className="sub-box rounded-xl px-3 py-2 flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <span className="font-mono text-[10px] font-extrabold text-sky-500">{l.action}</span>
+                              <div className="text-[11px] theme-body truncate">{l.details}</div>
+                            </div>
+                            <span className="text-[10px] font-mono theme-muted whitespace-nowrap flex-shrink-0">{(l.created_at || '').slice(11, 19)} UTC</span>
+                          </div>
+                        ))}
+                        {auditLogs.length === 0 && <p className="text-xs theme-muted py-6 text-center">No audit events logged yet.</p>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. VAULT FILES & SHARE LINKS */}
+              {tab === 'files' && (
+                <div className="space-y-6 fade-in-up">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <form onSubmit={uploadVaultFile} className="glass-card rounded-2xl p-5 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Icon name="upload" className="w-4 h-4 text-indigo-500" />
+                        <h3 className="text-sm font-extrabold theme-heading">Upload &amp; Encrypt File to Org Vault</h3>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <select value={uploadFolder} onChange={e => setUploadFolder(e.target.value)} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono">
+                          {orgFolders.map(fld => <option key={fld} value={fld}>{fld}</option>)}
+                        </select>
+                        <input type="file" required onChange={e => setUploadFile(e.target.files[0] || null)} className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-bold" />
+                      </div>
+                      <button type="submit" disabled={!uploadFile} className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white text-xs font-bold disabled:opacity-50">
+                        Encrypt &amp; Upload
+                      </button>
+                    </form>
+
+                    <form onSubmit={createFolder} className="glass-card rounded-2xl p-5 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Icon name="folder" className="w-4 h-4 text-sky-500" />
+                        <h3 className="text-sm font-extrabold theme-heading">Create Organization Folder</h3>
+                      </div>
+                      <div className="flex gap-2.5">
+                        <input required placeholder="/outbound or /daily_reports" value={newFolderPath} onChange={e => setNewFolderPath(e.target.value)} className="flex-1 px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex-shrink-0">+ Create Folder</button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 items-center text-[11px] theme-muted">
+                        <span>Folders ({orgFolders.length}):</span>
+                        {orgFolders.slice(0, 8).map(f => <code key={f} className="px-2 py-0.5 rounded-md sub-box font-mono text-sky-500">{f}</code>)}
+                      </div>
+                    </form>
+                  </div>
+
+                  <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                    <h3 className="text-sm font-extrabold theme-heading mb-3">Encrypted Org Vault Files ({orgFiles.length})</h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                        <tr><th className="p-2.5 rounded-l-xl">Virtual Path</th><th className="p-2.5">Plaintext Size</th><th className="p-2.5">SHA-256</th><th className="p-2.5 rounded-r-xl text-right">Actions</th></tr>
+                      </thead>
+                      <tbody>
+                        {orgFiles.length === 0 ? (
+                          <tr><td colSpan={4} className="p-8 text-center theme-muted">No encrypted files uploaded to {orgSlug} yet.</td></tr>
+                        ) : orgFiles.map(f => (
+                          <tr key={f.virtual_path} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="p-2.5 font-mono font-bold text-sky-500">{f.virtual_path}</td>
+                            <td className="p-2.5 font-mono">{formatBytes(f.file_size_bytes)}</td>
+                            <td className="p-2.5 font-mono text-[11px] theme-muted">{(f.sha256_hash || '').slice(0, 14)}...</td>
+                            <td className="p-2.5 flex justify-end gap-1.5">
+                              <a href={`/org/${orgSlug}/api/files/download?path=${encodeURIComponent(f.virtual_path)}`} className="px-2.5 py-1 rounded-lg sub-box font-bold text-sky-500 hover:border-sky-500">Download</a>
+                              <button onClick={() => { setShareModalPath(f.virtual_path); setShareCreatedUrl(''); setSharePw(''); }} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Share Link</button>
+                              <button onClick={() => deleteVaultFile(f.virtual_path)} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Delete</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                    <h3 className="text-sm font-extrabold theme-heading mb-3">External Share Links Across Organization ({shareLinks.length})</h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                        <tr><th className="p-2.5">File</th><th className="p-2.5">Created By</th><th className="p-2.5">Downloads</th><th className="p-2.5">Expires (UTC)</th><th className="p-2.5">Status</th><th className="p-2.5 text-right">Action</th></tr>
+                      </thead>
+                      <tbody>
+                        {shareLinks.length === 0 ? (
+                          <tr><td colSpan={6} className="p-6 text-center theme-muted">No external share links created yet.</td></tr>
+                        ) : shareLinks.map(s => (
+                          <tr key={s.token} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="p-2.5 font-mono text-sky-500">{s.virtual_path}</td>
+                            <td className="p-2.5">{s.created_by_name}</td>
+                            <td className="p-2.5 font-mono">{s.download_count} / {s.max_downloads || '∞'}</td>
+                            <td className="p-2.5 font-mono">{s.expires_at}</td>
+                            <td className="p-2.5">{s.is_active ? <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold">ACTIVE</span> : <span className="theme-muted">REVOKED</span>}</td>
+                            <td className="p-2.5 text-right">
+                              {s.is_active && (
+                                <button onClick={() => api('shares/revoke', { token: s.token }).then(() => { addToast('Share revoked'); refresh(); })} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Revoke</button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 3. CLIENTS & USERS */}
+              {tab === 'users' && (
+                <div className="space-y-6 fade-in-up">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <form onSubmit={createUser} className="glass-card rounded-2xl p-5 space-y-3">
+                      <h3 className="text-sm font-extrabold theme-heading">Create Client / User Directly</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input required placeholder={`Username (${orgSlug}/user)`} value={uForm.username} onChange={e => setUForm({ ...uForm, username: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                        <input required type="email" placeholder="Email Address" value={uForm.email} onChange={e => setUForm({ ...uForm, email: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                        <input required type="password" minLength={8} placeholder="Password (min 8 chars)" value={uForm.password} onChange={e => setUForm({ ...uForm, password: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                        <select value={uForm.role} onChange={e => setUForm({ ...uForm, role: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          <option value="member">Member (Standard Client)</option>
+                          <option value="partner">External Partner</option>
+                          <option value="automation">Automation Bot</option>
+                          <option value="org_admin">Organization Admin</option>
+                        </select>
+                        <input placeholder="Home Dir (e.g. / or /inbox)" value={uForm.home_dir} onChange={e => setUForm({ ...uForm, home_dir: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        <input placeholder="Allowed IPs (* or CIDR)" value={uForm.allowed_ips} onChange={e => setUForm({ ...uForm, allowed_ips: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      </div>
+                      <button type="submit" className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white text-xs font-bold shadow-md">+ Create Client Account</button>
+                    </form>
+
+                    <form onSubmit={inviteUser} className="glass-card rounded-2xl p-5 space-y-3">
+                      <h3 className="text-sm font-extrabold theme-heading">Generate Self-Onboarding Invite Link (48h MFA)</h3>
+                      <input required type="email" placeholder="Client Email Address" value={invForm.email} onChange={e => setInvForm({ ...invForm, email: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <select value={invForm.role} onChange={e => setInvForm({ ...invForm, role: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          <option value="member">Member</option>
+                          <option value="partner">Partner</option>
+                          <option value="org_admin">Org Admin</option>
+                        </select>
+                        <input placeholder="Home Directory (e.g. /)" value={invForm.home_dir} onChange={e => setInvForm({ ...invForm, home_dir: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      </div>
+                      <button type="submit" className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 text-white text-xs font-bold shadow-md">Generate Onboarding Link</button>
+                      {invLink && (
+                        <div className="sub-box rounded-xl p-2.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono text-sky-500 truncate">{invLink}</span>
+                          <button type="button" onClick={() => copyText(invLink, 'Invite link copied!')} className="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold flex-shrink-0">Copy</button>
+                        </div>
+                      )}
+                    </form>
+                  </div>
+
+                  <div className="glass-card rounded-2xl p-5 space-y-4 overflow-x-auto">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <h3 className="text-sm font-extrabold theme-heading">Organization Directory ({totalUsers.toLocaleString()} users)</h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input placeholder="Search username, email, role..." value={userQ} onChange={e => { setUserQ(e.target.value); setUserOffset(0); }} className="px-3.5 py-2 rounded-xl theme-input text-xs w-full sm:w-60" />
+                        <button disabled={userOffset === 0} onClick={() => setUserOffset(Math.max(0, userOffset - pageSize))} className="px-3 py-1.5 rounded-xl sub-box text-xs font-bold disabled:opacity-40">Prev</button>
+                        <span className="text-[11px] font-mono theme-muted">{totalUsers ? `${userOffset + 1}-${Math.min(totalUsers, userOffset + users.length)}` : '0'}</span>
+                        <button disabled={userOffset + pageSize >= totalUsers} onClick={() => setUserOffset(userOffset + pageSize)} className="px-3 py-1.5 rounded-xl sub-box text-xs font-bold disabled:opacity-40">Next</button>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-xs text-left">
+                      <thead className="theme-table-hdr theme-muted uppercase text-[10px] tracking-wider">
+                        <tr>
+                          <th className="p-3 rounded-l-xl">User / SFTP Login</th>
+                          <th className="p-3">Role</th>
+                          <th className="p-3">Home Dir</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3 rounded-r-xl text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {users.map(u => (
+                          <tr key={u.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="p-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className={`w-8 h-8 rounded-xl bg-gradient-to-tr ${avatarGrad(u.username)} flex items-center justify-center text-white font-extrabold text-xs flex-shrink-0`}>
+                                  {(u.username || 'U').slice(0, 2).toUpperCase()}
+                                </div>
+                                <div>
+                                  <button onClick={() => copyText(`${orgSlug}/${u.username}`, 'SFTP username copied!')} className="font-mono font-bold text-sky-500 hover:underline text-left">
+                                    {orgSlug}/{u.username}
+                                  </button>
+                                  <div className="text-[11px] theme-muted">{u.email}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-3"><span className="px-2 py-0.5 rounded-lg sub-box font-semibold">{u.role}</span></td>
+                            <td className="p-3 font-mono text-indigo-400">{u.home_dir}</td>
+                            <td className="p-3">
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${u.is_active ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}`}>
+                                {u.is_active ? 'ACTIVE' : 'ACCESS DENIED'}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button onClick={() => openUserSshModal(u)} className="px-2.5 py-1 rounded-lg sub-box font-bold text-cyan-500 hover:border-cyan-500">SSH Keys</button>
+                                <button onClick={() => setEditUser({ ...u, permissions: { upload: true, download: true, delete: true, rename: true, mkdir: true, ...(u.permissions || {}) } })} className="px-2.5 py-1 rounded-lg sub-box font-bold hover:border-indigo-500">Rules</button>
+                                <button onClick={() => toggleUser(u.id, !u.is_active)} className={`px-2.5 py-1 rounded-lg text-white font-bold ${u.is_active ? 'bg-amber-600' : 'bg-emerald-600'}`}>
+                                  {u.is_active ? 'Deny Access' : 'Activate'}
+                                </button>
+                                <button onClick={() => deleteUser(u.id, u.username)} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 4. GROUPS & FOLDER ACLS */}
+              {tab === 'groups' && (
+                <div className="space-y-6 fade-in-up">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="glass-card rounded-2xl p-5 space-y-5">
+                      <form onSubmit={createGroup} className="space-y-2.5">
+                        <h3 className="text-sm font-extrabold theme-heading">Create User Group</h3>
+                        <input required placeholder="Group Name (e.g. Doctors, Billing)" value={gForm.name} onChange={e => setGForm({ ...gForm, name: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                        <input placeholder="Description" value={gForm.description} onChange={e => setGForm({ ...gForm, description: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Create Group</button>
+                      </form>
+                      <hr style={{ borderColor: 'var(--border-subtle)' }} />
+                      <form onSubmit={(e) => { e.preventDefault(); manageGroupMember(gmForm.group_id, gmForm.user_id, 'add'); }} className="space-y-2.5">
+                        <h3 className="text-sm font-extrabold theme-heading">Assign User to Group</h3>
+                        <select value={gmForm.group_id} onChange={e => setGmForm({ ...gmForm, group_id: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          {groups.map(g => <option key={g.id} value={g.id}>{g.name} ({g.member_count} members)</option>)}
+                        </select>
+                        <select value={gmForm.user_id} onChange={e => setGmForm({ ...gmForm, user_id: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          {users.map(u => <option key={u.id} value={u.id}>{u.username} ({u.role})</option>)}
+                        </select>
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Assign to Group</button>
+                      </form>
+                    </div>
+
+                    <form onSubmit={setFolderAcl} className="glass-card rounded-2xl p-5 space-y-3">
+                      <h3 className="text-sm font-extrabold theme-heading">Set Folder Permission (Files.com ACL)</h3>
+                      <input required value={aclForm.folder_path} onChange={e => setAclForm({ ...aclForm, folder_path: e.target.value })} placeholder="/daily_reports" className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <select value={aclForm.subject_type} onChange={e => setAclForm({ ...aclForm, subject_type: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          <option value="group">Group</option>
+                          <option value="user">User</option>
+                        </select>
+                        <select value={aclForm.subject_id} onChange={e => setAclForm({ ...aclForm, subject_id: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          {(aclForm.subject_type === 'group' ? groups : users).map(x => <option key={x.id} value={x.id}>{x.name || x.username}</option>)}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+                        {['list', 'read', 'write', 'delete', 'mkdir', 'rename'].map(k => (
+                          <label key={k} className="sub-box px-3 py-2 rounded-xl flex items-center gap-2 capitalize cursor-pointer font-semibold">
+                            <input type="checkbox" checked={aclForm['can_' + k]} onChange={e => setAclForm({ ...aclForm, ['can_' + k]: e.target.checked })} /> {k}
+                          </label>
+                        ))}
+                      </div>
+                      <button type="submit" className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Folder ACL</button>
+                    </form>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                      <h3 className="text-sm font-extrabold theme-heading mb-3">Group Memberships ({groupMembers.length})</h3>
+                      <table className="w-full text-xs text-left">
+                        <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                          <tr><th className="p-2">Group</th><th className="p-2">User</th><th className="p-2 text-right">Action</th></tr>
+                        </thead>
+                        <tbody>
+                          {groupMembers.map(m => (
+                            <tr key={`${m.group_id}_${m.user_id}`} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                              <td className="p-2 font-bold">{m.group_name}</td>
+                              <td className="p-2 font-mono text-sky-500">{m.username}</td>
+                              <td className="p-2 text-right">
+                                <button onClick={() => manageGroupMember(m.group_id, m.user_id, 'remove')} className="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold">Remove</button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                      <h3 className="text-sm font-extrabold theme-heading mb-3">Active Folder ACL Matrix ({acls.length})</h3>
+                      <table className="w-full text-xs text-left">
+                        <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                          <tr><th className="p-2">Folder</th><th className="p-2">Subject</th><th className="p-2">Grants</th><th className="p-2 text-right">Action</th></tr>
+                        </thead>
+                        <tbody>
+                          {acls.map(a => (
+                            <tr key={a.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                              <td className="p-2 font-mono text-sky-500 font-bold">{a.folder_path}</td>
+                              <td className="p-2 font-mono">{a.subject_type}:{a.subject_id}</td>
+                              <td className="p-2">{['list', 'read', 'write', 'delete', 'mkdir', 'rename'].filter(k => a['can_' + k]).join(', ') || 'none'}</td>
+                              <td className="p-2 text-right">
+                                <button onClick={() => api('acls/delete', { perm_id: a.id }).then(() => refresh())} className="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold">Remove</button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 5. AUTOMATIONS & SCHEDULED BATCH TRANSFERS */}
+              {tab === 'automations' && (
+                <div className="space-y-6 fade-in-up">
+                  {/* Scheduled Transfers & 2,000+ Client Batch Fan-Out */}
+                  <form onSubmit={createSchedule} className="glass-card rounded-3xl p-5 sm:p-6 space-y-4 border-indigo-500/35 relative overflow-hidden">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-sky-500 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+                          <Icon name="clock" className="w-4 h-4" />
+                        </span>
+                        <div>
+                          <h3 className="text-base font-extrabold theme-heading">Scheduled Batch Transfers (Cron / 2,000+ Client Fan-Out)</h3>
+                          <p className="text-[11px] theme-muted">
+                            Rate-controlled worker queue decrypts source files once and dispatches uniquely encrypted <code>.osi</code> copies across up to 2,000+ clients with zero DB lockups.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[['0 2 * * *', 'Daily 2 AM UTC'], ['*/5 * * * *', 'Every 5m'], ['@hourly', 'Hourly'], ['interval:60s', 'Every 60s'], ['once:2030-01-01T02:00:00Z', 'One-Shot']].map(([expr, lbl]) => (
+                          <button type="button" key={expr} onClick={() => setSchForm({ ...schForm, schedule_expr: expr })} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${schForm.schedule_expr === expr ? 'bg-indigo-600 text-white shadow' : 'sub-box hover:border-indigo-500'}`}>
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Schedule Name</label>
+                        <input required placeholder="e.g. 2AM Monthly Statement Dispatch" value={schForm.name} onChange={e => setSchForm({ ...schForm, name: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Source File Pattern</label>
+                        <input required placeholder="/outbound/*.csv" value={schForm.source_pattern} onChange={e => setSchForm({ ...schForm, source_pattern: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Cron / Interval / Once (UTC)</label>
+                        <input required placeholder="0 2 * * * / interval:60s / once:ISO" value={schForm.schedule_expr} onChange={e => setSchForm({ ...schForm, schedule_expr: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Dispatch Action</label>
+                        <select value={schForm.action_type} onChange={e => setSchForm({ ...schForm, action_type: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          <option value="FANOUT_TO_USERS">FANOUT_TO_USERS (All Active Clients)</option>
+                          <option value="FANOUT_TO_GROUP">FANOUT_TO_GROUP (Specific Group)</option>
+                          <option value="COPY">COPY (Scheduled Mirror)</option>
+                          <option value="MOVE">MOVE (Scheduled Sweep)</option>
+                          <option value="CROSS_ORG_TRANSFER">CROSS_ORG_TRANSFER (Approved Partner)</option>
+                        </select>
+                      </div>
+                      {schForm.action_type === 'FANOUT_TO_GROUP' && (
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Target Group</label>
+                          <select required value={schForm.target_group_id} onChange={e => setSchForm({ ...schForm, target_group_id: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                            <option value="">Select Target Group...</option>
+                            {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                          </select>
+                        </div>
+                      )}
+                      {schForm.action_type === 'CROSS_ORG_TRANSFER' && (
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Partner Organization</label>
+                          <select required value={schForm.target_org_id} onChange={e => setSchForm({ ...schForm, target_org_id: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                            <option value="">Select Approved Partner...</option>
+                            {outChannels.map(c => <option key={c.id} value={c.target_org_id}>{c.target_name} ({c.target_slug})</option>)}
+                          </select>
+                        </div>
+                      )}
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Target Folder Template</label>
+                        <input required placeholder="/dispatches/{username}" value={schForm.target_folder} onChange={e => setSchForm({ ...schForm, target_folder: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Allowed Exts</label>
+                          <input placeholder=".csv,.pdf" value={schForm.allowed_extensions} onChange={e => setSchForm({ ...schForm, allowed_extensions: e.target.value })} className="w-full px-3 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] uppercase font-bold theme-muted mb-1">Workers (1-64)</label>
+                          <input type="number" min="1" max="64" value={schForm.max_concurrency} onChange={e => setSchForm({ ...schForm, max_concurrency: e.target.value })} className="w-full px-3 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-indigo-600/25">
+                      <Icon name="clock" className="w-3.5 h-3.5" />
+                      <span>+ Arm Scheduled Transfer Job</span>
+                    </button>
+                  </form>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                      <h3 className="text-sm font-extrabold theme-heading mb-3">Active Schedules ({scheduledTransfers.length})</h3>
+                      <table className="w-full text-xs text-left">
+                        <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                          <tr><th className="p-2.5">Schedule</th><th className="p-2.5">Cron / Next (UTC)</th><th className="p-2.5">Runs</th><th className="p-2.5 text-right">Controls</th></tr>
+                        </thead>
+                        <tbody>
+                          {scheduledTransfers.map(s => (
+                            <tr key={s.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                              <td className="p-2.5">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`w-2 h-2 rounded-full ${s.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}></span>
+                                  <span className="font-bold theme-heading">{s.name}</span>
+                                </div>
+                                <div className="text-[10px] font-mono text-sky-500 mt-0.5">{s.action_type} · {s.source_pattern}</div>
+                              </td>
+                              <td className="p-2.5 font-mono text-[11px]">
+                                <div className="theme-heading font-bold">{s.schedule_expr}</div>
+                                <div className="text-[10px] theme-muted">{s.next_run_at}</div>
+                              </td>
+                              <td className="p-2.5 font-mono font-bold">{s.run_count}</td>
+                              <td className="p-2.5">
+                                <div className="flex justify-end gap-1">
+                                  <button
+                                    disabled={runningScheduleId === s.id}
+                                    onClick={() => runScheduleNow(s.id, s.name)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold disabled:opacity-50"
+                                  >
+                                    <Icon name="play" className="w-3 h-3" />
+                                    <span>{runningScheduleId === s.id ? 'Running...' : 'Run Now'}</span>
+                                  </button>
+                                  <button onClick={() => api('schedules/toggle', { schedule_id: s.id, is_active: !s.is_active }).then(() => refresh())} className="px-2 py-1 rounded-lg sub-box text-[10px] font-bold">
+                                    {s.is_active ? 'Pause' : 'Resume'}
+                                  </button>
+                                  <button onClick={() => api('schedules/delete', { schedule_id: s.id }).then(() => refresh())} className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Del</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                          {scheduledTransfers.length === 0 && <tr><td colSpan="4" className="p-6 text-center theme-muted">No scheduled transfers armed yet.</td></tr>}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                      <h3 className="text-sm font-extrabold theme-heading mb-3">Dispatch Job Queue Monitor ({transferJobs.length})</h3>
+                      <table className="w-full text-xs text-left">
+                        <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                          <tr><th className="p-2.5">Job ID</th><th className="p-2.5">Progress</th><th className="p-2.5">Status</th><th className="p-2.5">Finished (UTC)</th></tr>
+                        </thead>
+                        <tbody>
+                          {transferJobs.map(j => {
+                            const pct = j.total_items > 0 ? Math.min(100, Math.round((j.completed_items / j.total_items) * 100)) : (j.status === 'COMPLETED' ? 100 : 0);
+                            return (
+                              <tr key={j.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                                <td className="p-2.5 font-mono text-[11px]">
+                                  <div className="theme-heading font-bold">{j.id}</div>
+                                  <div className="text-[10px] theme-muted">{j.job_type}</div>
+                                </td>
+                                <td className="p-2.5 min-w-[130px]">
+                                  <div className="flex justify-between text-[10px] font-mono mb-1">
+                                    <span className="text-emerald-500 font-bold">{j.completed_items}/{j.total_items}</span>
+                                    {j.failed_items > 0 && <span className="text-rose-500 font-bold">{j.failed_items} err</span>}
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <div className={`h-full rounded-full ${j.failed_items > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }}></div>
+                                  </div>
+                                  {j.error_summary && <div className="text-[10px] text-amber-500 truncate max-w-[180px] mt-0.5" title={j.error_summary}>{j.error_summary}</div>}
+                                </td>
+                                <td className="p-2.5">
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'COMPLETED' ? 'bg-emerald-500/15 text-emerald-500' : j.status === 'FAILED' ? 'bg-rose-500/15 text-rose-500' : 'bg-amber-500/15 text-amber-500'}`}>
+                                    {j.status}
+                                  </span>
+                                </td>
+                                <td className="p-2.5 font-mono text-[10px] theme-muted">{j.finished_at || j.started_at || 'Queued'}</td>
+                              </tr>
+                            );
+                          })}
+                          {transferJobs.length === 0 && <tr><td colSpan="4" className="p-6 text-center theme-muted">No batch dispatch jobs executed yet.</td></tr>}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Event-Driven Instant Triggers */}
+                  <form onSubmit={createAutomation} className="glass-card rounded-2xl p-5 space-y-3">
+                    <h3 className="text-sm font-extrabold theme-heading">Create Event-Driven Automation Rule (Instant on Upload)</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <input required placeholder="Rule Name (e.g. Hospital -> Insurance)" value={autoForm.name} onChange={e => setAutoForm({ ...autoForm, name: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs" />
+                      <input required placeholder="Source Pattern (/daily_reports/*)" value={autoForm.source_pattern} onChange={e => setAutoForm({ ...autoForm, source_pattern: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      <input placeholder="Allowed Extensions (.csv,.834)" value={autoForm.allowed_extensions} onChange={e => setAutoForm({ ...autoForm, allowed_extensions: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                      <select value={autoForm.action_type} onChange={e => setAutoForm({ ...autoForm, action_type: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                        <option value="COPY">COPY (within Org)</option>
+                        <option value="MOVE">MOVE (within Org)</option>
+                        <option value="CROSS_ORG_TRANSFER">CROSS_ORG_TRANSFER (Approved Partner)</option>
+                      </select>
+                      {autoForm.action_type === 'CROSS_ORG_TRANSFER' && (
+                        <select required value={autoForm.target_org_id} onChange={e => setAutoForm({ ...autoForm, target_org_id: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs">
+                          <option value="">Select Approved Partner Org...</option>
+                          {outChannels.map(c => <option key={c.id} value={c.target_org_id}>{c.target_name} ({c.target_slug})</option>)}
+                        </select>
+                      )}
+                      <input required placeholder="Target Folder (/processed)" value={autoForm.target_folder} onChange={e => setAutoForm({ ...autoForm, target_folder: e.target.value })} className="px-3.5 py-2.5 rounded-xl theme-input text-xs font-mono" />
+                    </div>
+                    <button type="submit" className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Create Event Rule</button>
+                  </form>
+
+                  <div className="glass-card rounded-2xl p-5 overflow-x-auto">
+                    <h3 className="text-sm font-extrabold theme-heading mb-3">Configured Event Rules ({automations.length})</h3>
+                    <table className="w-full text-xs text-left">
+                      <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                        <tr><th className="p-2.5">Name</th><th className="p-2.5">Pattern</th><th className="p-2.5">Action</th><th className="p-2.5">Destination</th><th className="p-2.5">Runs</th><th className="p-2.5">Status</th><th className="p-2.5 text-right">Controls</th></tr>
+                      </thead>
+                      <tbody>
+                        {automations.map(r => (
+                          <tr key={r.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <td className="p-2.5 font-bold theme-heading">{r.name}</td>
+                            <td className="p-2.5 font-mono text-sky-500">{r.source_pattern}</td>
+                            <td className="p-2.5 font-mono">{r.action_type}</td>
+                            <td className="p-2.5 font-mono">{r.target_org_id ? `${r.target_org_id}:` : ''}{r.target_folder}</td>
+                            <td className="p-2.5 font-mono">{r.run_count}</td>
+                            <td className="p-2.5">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.is_active ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>
+                                {r.is_active ? 'ACTIVE' : 'PAUSED'}
+                              </span>
+                            </td>
+                            <td className="p-2.5 flex justify-end gap-1.5">
+                              <button onClick={() => api('automations/toggle', { rule_id: r.id, is_active: !r.is_active }).then(() => refresh())} className="px-2.5 py-1 rounded-lg sub-box text-[11px] font-bold">
+                                {r.is_active ? 'Pause' : 'Enable'}
+                              </button>
+                              <button onClick={() => api('automations/delete', { rule_id: r.id }).then(() => refresh())} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Delete</button>
+                            </td>
+                          </tr>
+                        ))}
+                        {automations.length === 0 && <tr><td colSpan="7" className="p-6 text-center theme-muted">No instant upload rules configured.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 6. WORKSPACES, INBOXES & API KEYS */}
+              {tab === 'enterprise' && (
+                <div className="space-y-6 fade-in-up">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <form onSubmit={createWorkspace} className="glass-card rounded-2xl p-5 space-y-2.5">
+                      <h3 className="text-sm font-extrabold text-sky-500">Create Workspace</h3>
+                      <input required placeholder="Name (e.g. Cardiology)" value={wsForm.name} onChange={e => setWsForm({ ...wsForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                      <input required placeholder="Root Folder (/cardiology)" value={wsForm.root_folder} onChange={e => setWsForm({ ...wsForm, root_folder: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs font-mono" />
+                      <input placeholder="Description" value={wsForm.description} onChange={e => setWsForm({ ...wsForm, description: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Create Workspace</button>
+                    </form>
+
+                    <form onSubmit={createInbox} className="glass-card rounded-2xl p-5 space-y-2.5">
+                      <h3 className="text-sm font-extrabold text-emerald-500">Create Encrypted File Inbox</h3>
+                      <input required placeholder="Inbox Title" value={ibForm.title} onChange={e => setIbForm({ ...ibForm, title: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                      <input required placeholder="Target Folder (/inbox)" value={ibForm.target_folder} onChange={e => setIbForm({ ...ibForm, target_folder: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs font-mono" />
+                      <input type="password" placeholder="Optional Password" value={ibForm.password} onChange={e => setIbForm({ ...ibForm, password: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                      <input placeholder="Allowed Exts (.csv,.pdf)" value={ibForm.allowed_extensions} onChange={e => setIbForm({ ...ibForm, allowed_extensions: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs font-mono" />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Create Upload Link</button>
+                      {newInboxUrl && (
+                        <div className="sub-box p-2 rounded-xl flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono text-emerald-500 truncate">{newInboxUrl}</span>
+                          <button type="button" onClick={() => copyText(newInboxUrl, 'Inbox link copied!')} className="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">Copy</button>
+                        </div>
+                      )}
+                    </form>
+
+                    <form onSubmit={createApiKey} className="glass-card rounded-2xl p-5 space-y-2.5">
+                      <h3 className="text-sm font-extrabold text-amber-500">Issue REST API Key</h3>
+                      <input required placeholder="Key Label (e.g. SCIM / Sync)" value={akForm.name} onChange={e => setAkForm({ ...akForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                      <input type="number" min="0" placeholder="Expiry Days (0 = Never)" value={akForm.expiry_days} onChange={e => setAkForm({ ...akForm, expiry_days: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input text-xs font-mono" />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Generate Key</button>
+                      {newRawApiKey && (
+                        <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 space-y-1">
+                          <div className="text-[10px] font-bold text-amber-500">Save Once:</div>
+                          <div className="text-[11px] font-mono break-all text-amber-400">{newRawApiKey}</div>
+                          <button type="button" onClick={() => copyText(newRawApiKey, 'API key copied!')} className="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-bold">Copy Key</button>
+                        </div>
+                      )}
+                    </form>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+                    <div className="glass-card rounded-2xl p-4 space-y-2">
+                      <h4 className="font-extrabold theme-heading">Workspaces ({workspaces.length})</h4>
+                      {workspaces.map(w => (
+                        <div key={w.id} className="flex justify-between items-center py-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <span><strong>{w.name}</strong> <code className="text-sky-500 font-mono">{w.root_folder}</code></span>
+                          <button onClick={() => api('workspaces/delete', { workspace_id: w.id }).then(() => refresh())} className="text-rose-500 font-bold">Delete</button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="glass-card rounded-2xl p-4 space-y-2">
+                      <h4 className="font-extrabold theme-heading">External Inboxes ({inboxes.length})</h4>
+                      {inboxes.map(i => (
+                        <div key={i.token} className="flex justify-between items-center py-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <span><strong>{i.title}</strong> ({i.upload_count} drops)</span>
+                          {i.is_active ? <button onClick={() => api('inboxes/revoke', { token: i.token }).then(() => refresh())} className="text-rose-500 font-bold">Revoke</button> : <span className="theme-muted">Revoked</span>}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="glass-card rounded-2xl p-4 space-y-2">
+                      <h4 className="font-extrabold theme-heading">REST API Keys ({apiKeys.length})</h4>
+                      {apiKeys.map(k => (
+                        <div key={k.id} className="flex justify-between items-center py-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <span><strong>{k.name}</strong> <code className="text-amber-500 font-mono">{k.key_prefix}...</code></span>
+                          {k.is_active ? <button onClick={() => api('apikeys/revoke', { key_id: k.id }).then(() => refresh())} className="text-rose-500 font-bold">Revoke</button> : <span className="theme-muted">Revoked</span>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 7. LIVE SESSIONS */}
+              {tab === 'sessions' && (
+                <div className="glass-card rounded-2xl p-5 overflow-x-auto fade-in-up">
+                  <h3 className="text-sm font-extrabold theme-heading mb-3">Live Org SFTP Sessions ({sessions.length})</h3>
+                  <table className="w-full text-xs text-left">
+                    <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                      <tr><th className="p-2.5">Username</th><th className="p-2.5">IP Address</th><th className="p-2.5">Auth Method</th><th className="p-2.5">Duration</th><th className="p-2.5 text-right">Action</th></tr>
+                    </thead>
+                    <tbody>
+                      {sessions.length === 0 ? (
+                        <tr><td colSpan={5} className="p-6 text-center theme-muted">No active SFTP sessions for {orgSlug}.</td></tr>
+                      ) : sessions.map(s => (
+                        <tr key={s.session_id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <td className="p-2.5 font-mono font-bold text-sky-500">{s.username}</td>
+                          <td className="p-2.5 font-mono">{s.ip_address}</td>
+                          <td className="p-2.5">{s.auth_method}</td>
+                          <td className="p-2.5 font-mono">{s.duration_seconds}s</td>
+                          <td className="p-2.5 text-right">
+                            <button onClick={() => kickOrgSession(s.session_id)} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Disconnect</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* 8. ORG AUDIT LOG */}
+              {tab === 'audit' && (
+                <div className="glass-card rounded-2xl p-5 space-y-4 overflow-x-auto fade-in-up">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-sm font-extrabold theme-heading">Cryptographic Org Audit Ledger ({filteredLogs.length})</h3>
+                      {chainStatus && (
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${chainStatus.valid ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}`}>
+                          {chainStatus.valid ? `INTACT (${chainStatus.verified_entries})` : 'TAMPER DETECTED'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button onClick={verifyAuditChain} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Verify Chain</button>
+                      <a href={`/org/${orgSlug}/api/audit/export.csv`} className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Export CSV</a>
+                      <select value={auditFilter} onChange={e => setAuditFilter(e.target.value)} className="px-3 py-1.5 rounded-xl theme-input text-xs">
+                        <option value="ALL">All Actions</option>
+                        {[...new Set(auditLogs.map(l => l.action))].map(a => <option key={a} value={a}>{a}</option>)}
+                      </select>
+                      <input placeholder="Filter details or IP..." value={auditQ} onChange={e => setAuditQ(e.target.value)} className="px-3 py-1.5 rounded-xl theme-input text-xs w-48" />
+                    </div>
+                  </div>
+                  <table className="w-full text-xs text-left">
+                    <thead className="theme-table-hdr theme-muted uppercase text-[10px]">
+                      <tr><th className="p-2.5">Time (UTC)</th><th className="p-2.5">Action</th><th className="p-2.5">IP</th><th className="p-2.5">Details</th></tr>
+                    </thead>
+                    <tbody>
+                      {filteredLogs.map(l => (
+                        <tr key={l.id} className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <td className="p-2.5 font-mono whitespace-nowrap">{l.created_at}</td>
+                          <td className="p-2.5"><span className="px-2 py-0.5 rounded-md sub-box font-mono text-sky-500 font-bold">{l.action}</span></td>
+                          <td className="p-2.5 font-mono">{l.ip_address || '-'}</td>
+                          <td className="p-2.5">{l.details}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </main>
+          </div>
+
+          {/* User Security / Rules Modal */}
+          {editUser && (
+            <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <form onSubmit={saveUserSecurity} className="glass-card w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+                <h3 className="text-base font-extrabold theme-heading">Security &amp; Chroot Rules: <span className="font-mono text-sky-500">{editUser.username}</span></h3>
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-bold theme-muted mb-1">Role</label>
+                    <select value={editUser.role} onChange={e => setEditUser({ ...editUser, role: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input">
+                      <option value="member">member</option>
+                      <option value="partner">partner</option>
+                      <option value="automation">automation</option>
+                      <option value="org_admin">org_admin</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold theme-muted mb-1">Home Directory Chroot</label>
+                    <input value={editUser.home_dir} onChange={e => setEditUser({ ...editUser, home_dir: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input font-mono" />
+                  </div>
+                  <div>
+                    <label className="block font-bold theme-muted mb-1">Allowed IPs (CSV / CIDR)</label>
+                    <input value={editUser.allowed_ips} onChange={e => setEditUser({ ...editUser, allowed_ips: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input font-mono" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    {['upload', 'download', 'delete', 'rename', 'mkdir'].map(p => (
+                      <label key={p} className="sub-box px-2.5 py-2 rounded-xl flex items-center gap-1.5 capitalize font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(editUser.permissions[p])}
+                          onChange={e => setEditUser({ ...editUser, permissions: { ...editUser.permissions, [p]: e.target.checked } })}
+                        /> {p}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex gap-2.5 pt-2">
+                  <button type="button" onClick={() => setEditUser(null)} className="w-1/2 py-2.5 rounded-xl sub-box text-xs font-bold">Cancel</button>
+                  <button type="submit" className="w-1/2 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Rules</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* User SSH Public Keys Modal */}
+          {sshUser && (
+            <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="glass-card w-full max-w-lg rounded-3xl p-6 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Icon name="key" className="w-4 h-4 text-cyan-500" />
+                    <h3 className="text-base font-extrabold theme-heading">SSH Keys: <span className="font-mono text-cyan-500">{sshUser.username}</span></h3>
+                  </div>
+                  <button onClick={() => setSshUser(null)} className="px-2.5 py-1 rounded-lg sub-box text-xs font-bold">Close</button>
+                </div>
+                <form onSubmit={addUserSshKey} className="space-y-2.5 text-xs">
+                  <input required placeholder="Key Title (e.g. Hospital Cron Bot)" value={sshKeyForm.key_title} onChange={e => setSshKeyForm({ ...sshKeyForm, key_title: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input" />
+                  <textarea required rows={3} placeholder="ssh-ed25519 AAAAC3Nza..." value={sshKeyForm.public_key} onChange={e => setSshKeyForm({ ...sshKeyForm, public_key: e.target.value })} className="w-full px-3 py-2 rounded-xl theme-input font-mono text-[11px]"></textarea>
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-600 text-white font-bold">+ Add SSH Public Key</button>
+                </form>
+                <div className="space-y-2 max-h-48 overflow-y-auto text-xs">
+                  {sshKeys.length === 0 ? <p className="theme-muted">No SSH keys registered for this user.</p> : sshKeys.map(k => (
+                    <div key={k.id} className="sub-box rounded-xl p-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold theme-heading truncate">{k.key_title}</div>
+                        <div className="text-[10px] font-mono theme-muted truncate">{k.fingerprint}</div>
+                      </div>
+                      <button onClick={() => deleteUserSshKey(k.id)} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Remove</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Org Share Link Modal */}
+          {shareModalPath && (
+            <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <form onSubmit={createShare} className="glass-card w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+                <h3 className="text-base font-extrabold theme-heading">Share Encrypted File</h3>
+                <div className="text-xs font-mono text-sky-500 truncate">{shareModalPath}</div>
+                <input type="password" placeholder="Optional Password" value={sharePw} onChange={e => setSharePw(e.target.value)} className="w-full px-3 py-2 rounded-xl theme-input text-xs" />
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <input type="number" min="1" value={shareHrs} onChange={e => setShareHrs(e.target.value)} placeholder="Expiry Hours" className="px-3 py-2 rounded-xl theme-input font-mono" />
+                  <input type="number" min="0" value={shareMaxDl} onChange={e => setShareMaxDl(e.target.value)} placeholder="Max Downloads (0=∞)" className="px-3 py-2 rounded-xl theme-input font-mono" />
+                </div>
+                {shareCreatedUrl && (
+                  <div className="sub-box p-2.5 rounded-xl flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-emerald-500 truncate">{shareCreatedUrl}</span>
+                    <button type="button" onClick={() => copyText(shareCreatedUrl, 'Share URL copied!')} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Copy</button>
+                  </div>
+                )}
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={() => setShareModalPath(null)} className="w-1/2 py-2 rounded-xl sub-box text-xs font-bold">Close</button>
+                  <button type="submit" className="w-1/2 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Create Share Link</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Toast Stack */}
+          <div className="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm">
+            {toasts.map(t => (
+              <div key={t.id} className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl border backdrop-blur-md fade-in-up ${
+                t.type === 'error' ? 'bg-rose-600/95 text-white border-rose-400' : 'bg-slate-900/95 text-emerald-400 border-emerald-500/40'
+              }`}>
+                <Icon name={t.type === 'error' ? 'alert' : 'check'} className="w-4 h-4 flex-shrink-0" />
+                <span>{t.message}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<OrgAdminApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
