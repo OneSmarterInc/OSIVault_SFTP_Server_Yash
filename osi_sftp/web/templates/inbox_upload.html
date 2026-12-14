@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — {{ org_name }} Secure File Inbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <div id="root" class="w-full max-w-md"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      token: {{ token | tojson }},
+      title: {{ title | tojson }},
+      org_name: {{ org_name | tojson }},
+      has_password: {{ has_password | tojson }},
+      allowed_extensions: {{ allowed_extensions | tojson }},
+      max_file_mb: {{ max_file_mb | tojson }},
+      expires_at: {{ expires_at | tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState } = React;
+
+    function InboxUploadApp() {
+      const d = window.__INITIAL_DATA__ || {};
+      const [file, setFile] = useState(null);
+      const [password, setPassword] = useState('');
+      const [status, setStatus] = useState(null);
+      const [busy, setBusy] = useState(false);
+
+      const handleUpload = async (e) => {
+        e.preventDefault();
+        if (!file) return;
+        setBusy(true);
+        setStatus(null);
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('password', password);
+        try {
+          const res = await fetch(`/inbox/${d.token}/upload`, { method: 'POST', body: fd });
+          const json = await res.json();
+          setStatus(json);
+        } catch (err) {
+          setStatus({ success: false, error: 'Network error uploading file.' });
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      return (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+          <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-3">
+            Zero-Trust Encrypted File Inbox
+          </span>
+          <h1 className="text-xl font-extrabold text-white">{d.title}</h1>
+          <div className="text-xs text-slate-400 space-y-1 mt-1 mb-5">
+            <div>Organization: <strong className="text-slate-100">{d.org_name}</strong></div>
+            <div>Max File Size: <strong>{d.max_file_mb} MB</strong> {d.allowed_extensions && `• Allowed: ${d.allowed_extensions}`}</div>
+            <div>Expires (UTC): <span className="font-mono">{d.expires_at}</span></div>
+          </div>
+
+          <form onSubmit={handleUpload} className="space-y-4">
+            <input
+              type="file"
+              required
+              onChange={e => setFile(e.target.files[0] || null)}
+              className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500"
+            />
+            {d.has_password && (
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter inbox password"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+              />
+            )}
+            <button
+              type="submit"
+              disabled={busy || !file}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg"
+            >
+              {busy ? 'Encrypting & Uploading...' : 'Encrypt & Submit File'}
+            </button>
+          </form>
+
+          {status && (
+            <div className={`mt-4 px-3.5 py-2.5 rounded-xl text-xs font-semibold border ${
+              status.success ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+            }`}>
+              {status.success
+                ? `Uploaded & encrypted '${status.filename}' (${status.size_bytes} bytes, SHA-256: ${status.sha256.slice(0, 12)}...)`
+                : (status.error || 'Upload failed.')}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<InboxUploadApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
