@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure File Share — {{ filename }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <div id="root" class="w-full max-w-md"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      token: {{ token | tojson }},
+      filename: {{ filename | tojson }},
+      has_password: {{ has_password | tojson }},
+      expires_at: {{ expires_at | tojson }},
+      error: {{ error | tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState } = React;
+
+    function ShareDownloadApp() {
+      const d = window.__INITIAL_DATA__ || {};
+      const [password, setPassword] = useState('');
+
+      return (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+          <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30 mb-3">
+            AES-256-GCM Encrypted Vault Share
+          </span>
+          <h1 className="text-xl font-extrabold text-white mb-2">Secure File Download</h1>
+          <div className="text-xs text-slate-400 space-y-1 mb-5">
+            <div>File: <strong className="text-slate-100">{d.filename}</strong></div>
+            <div>Expires (UTC): <span className="font-mono">{d.expires_at}</span></div>
+          </div>
+
+          {d.error && (
+            <div className="mb-4 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold">
+              {d.error}
+            </div>
+          )}
+
+          <form method="POST" action={`/s/${d.token}/download`} className="space-y-4">
+            {d.has_password && (
+              <input
+                type="password"
+                name="password"
+                required
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter share password"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-400"
+              />
+            )}
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg"
+            >
+              Decrypt &amp; Download File
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ShareDownloadApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
