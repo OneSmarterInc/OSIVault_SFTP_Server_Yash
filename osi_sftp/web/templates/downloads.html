@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OneSmarter SFTP Desktop Client — Secure Platforms, Practical AI, Trusted Execution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root, .theme-luminous {
+      --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #ecfeff 100%);
+      --card-bg: rgba(255, 255, 255, 0.90);
+      --header-bg: rgba(255, 255, 255, 0.86);
+      --border-subtle: rgba(148, 163, 184, 0.28);
+      --text-heading: #0f172a;
+      --text-muted: #475569;
+      --code-bg: #0f172a;
+      --accent-glow: rgba(79, 70, 229, 0.14);
+    }
+    .theme-aurora {
+      --bg-gradient: radial-gradient(circle at 12% 18%, #1e1b4b 0%, #090d16 55%, #020617 100%);
+      --card-bg: rgba(15, 23, 42, 0.78);
+      --header-bg: rgba(15, 23, 42, 0.85);
+      --border-subtle: rgba(99, 102, 241, 0.28);
+      --text-heading: #f8fafc;
+      --text-muted: #94a3b8;
+      --code-bg: #020617;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+    }
+    .theme-amethyst {
+      --bg-gradient: radial-gradient(circle at 80% 15%, #2e1065 0%, #0d081d 55%, #05020d 100%);
+      --card-bg: rgba(24, 15, 45, 0.78);
+      --header-bg: rgba(20, 12, 38, 0.88);
+      --border-subtle: rgba(168, 85, 247, 0.28);
+      --text-heading: #faf5ff;
+      --text-muted: #a78bfa;
+      --code-bg: #090514;
+      --accent-glow: rgba(168, 85, 247, 0.26);
+    }
+    body {
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-heading);
+      min-height: 100vh;
+    }
+    .card-glass {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 20px 50px -18px var(--accent-glow);
+    }
+    .header-glass {
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .theme-heading { color: var(--text-heading); }
+    .theme-muted { color: var(--text-muted); }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden antialiased flex flex-col">
+  <div id="root" class="flex-1 flex flex-col"></div>
+
+  <script>
+    window.__INITIAL_DATA__ = {
+      manifest: {{ manifest|tojson }},
+      sftp_host: {{ sftp_host|tojson }},
+      sftp_port: {{ sftp_port|tojson }}
+    };
+  </script>
+
+  {% raw %}
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function formatBytes(bytes) {
+      const b = Number(bytes || 0);
+      if (b <= 0) return 'Pending build';
+      if (b < 1024) return `${b} B`;
+      if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / 1048576).toFixed(2)} MB`;
+    }
+
+    function detectOS() {
+      const ua = (navigator.userAgent || '').toLowerCase();
+      if (ua.includes('mac')) return 'macos';
+      if (ua.includes('linux') && !ua.includes('android')) return 'linux';
+      return 'windows';
+    }
+
+    function OneSmarterLogo() {
+      return (
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-brand-500 to-cyan-400 p-[2px] shadow-lg shadow-indigo-500/25 flex-shrink-0">
+          <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center">
+            <svg className="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 3l7 4v5c0 4.5-3 8.2-7 9.5C8 20.2 5 16.5 5 12V7l7-4z"/>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9.5 12l2 2 3.5-4"/>
+            </svg>
+          </div>
+        </div>
+      );
+    }
+
+    function DownloadsApp() {
+      const data = window.__INITIAL_DATA__ || {};
+      const manifest = data.manifest || { version: '1.0.0', platforms: {} };
+      const platforms = manifest.platforms || {};
+
+      const [theme, setTheme] = useState(() => localStorage.getItem('osi_theme') || 'luminous');
+      const [detectedOs] = useState(() => detectOS());
+      const [selectedOs, setSelectedOs] = useState(() => detectOS());
+      const [toast, setToast] = useState('');
+
+      useEffect(() => {
+        document.body.classList.remove('theme-luminous', 'theme-aurora', 'theme-amethyst', 'dark');
+        document.body.classList.add('theme-' + theme);
+        if (theme !== 'luminous') document.body.classList.add('dark');
+        localStorage.setItem('osi_theme', theme);
+      }, [theme]);
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 2600);
+      };
+
+      const copyText = (text, msg) => {
+        if (!text) return;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => notify(msg)).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            notify(msg);
+          });
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          notify(msg);
+        }
+      };
+
+      const osCards = [
+        {
+          id: 'windows',
+          name: 'Windows',
+          subtitle: 'Windows 10 / 11 (x64)',
+          badge: '.EXE Standalone',
+          accent: 'from-indigo-600 to-cyan-500',
+          verifyCmd: (fn) => `Get-FileHash .\\${fn} -Algorithm SHA256`,
+          icon: (
+            <svg className="w-6 h-6 text-indigo-500" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.5 4.2L21 2.8V11.3H11.5V4.2ZM3 12.4H10.5V19.4L3 18.3V12.4ZM11.5 12.4H21V21L11.5 19.6V12.4Z"/>
+            </svg>
+          ),
+        },
+        {
+          id: 'macos',
+          name: 'macOS',
+          subtitle: 'Apple Silicon & Intel',
+          badge: '.tar.gz + App Builder',
+          accent: 'from-slate-700 to-indigo-600',
+          verifyCmd: (fn) => `shasum -a 256 ${fn}`,
+          icon: (
+            <svg className="w-6 h-6 text-slate-700 dark:text-slate-200" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/>
+            </svg>
+          ),
+        },
+        {
+          id: 'linux',
+          name: 'Linux',
+          subtitle: 'Ubuntu / Debian / RHEL',
+          badge: '.tar.gz + Binary Builder',
+          accent: 'from-emerald-600 to-teal-500',
+          verifyCmd: (fn) => `sha256sum ${fn}`,
+          icon: (
+            <svg className="w-6 h-6 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          ),
+        },
+      ];
+
+      const primarySpec = platforms[detectedOs] || {};
+
+      return (
+        <>
+          {toast && (
+            <div className="fixed top-4 right-4 z-50 card-glass px-4 py-2.5 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-xl">
+              {toast}
+            </div>
+          )}
+
+          {/* Top Navigation */}
+          <header className="header-glass sticky top-0 z-40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <OneSmarterLogo />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm sm:text-base font-black tracking-tight theme-heading">OneSmarter</span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 whitespace-nowrap">
+                      OSI SFTP SUITE
+                    </span>
+                  </div>
+                  <div className="text-[11px] theme-muted font-semibold truncate">
+                    Secure Platforms &bull; Practical AI &bull; Trusted Execution
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                <a
+                  href="https://www.onesmarter.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold card-glass theme-muted hover:theme-heading transition"
+                >
+                  <span>onesmarter.com</span>
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                  </svg>
+                </a>
+
+                <div className="flex items-center gap-1 p-1 rounded-xl card-glass">
+                  {[
+                    { id: 'luminous', label: 'Light', dot: 'bg-amber-400' },
+                    { id: 'aurora', label: 'Aurora', dot: 'bg-indigo-500' },
+                    { id: 'amethyst', label: 'Amethyst', dot: 'bg-fuchsia-500' },
+                  ].map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTheme(t.id)}
+                      className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+                        theme === t.id ? 'bg-indigo-600 text-white shadow-sm' : 'theme-muted hover:theme-heading'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${t.dot}`}></span>
+                      <span className="hidden sm:inline">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <a
+                  href="/client/login"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition whitespace-nowrap"
+                >
+                  Web Explorer
+                </a>
+                <a
+                  href="/login"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition whitespace-nowrap"
+                >
+                  Admin Console
+                </a>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 flex-1">
+            {/* Hero Section */}
+            <section className="card-glass rounded-3xl overflow-hidden">
+              <div className="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-brand-500 to-cyan-400"></div>
+              <div className="p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-extrabold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Official Desktop Release v{manifest.version || '1.0.0'} &bull; Zero-Trust Verified
+                  </div>
+
+                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight theme-heading leading-tight">
+                    OneSmarter Secure SFTP Desktop Client
+                  </h1>
+
+                  <p className="text-sm sm:text-base theme-muted leading-relaxed max-w-2xl">
+                    Built by <a href="https://www.onesmarter.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">OneSmarter</a> for healthcare, financial, and enterprise teams. Connect directly to your OSI SFTP Vault with a WinSCP-grade dual-pane interface, hardware-backed OS credential storage, strict MITM protection, and RFC 6238 2FA.
+                  </p>
+
+                  <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                    {['SOC 2 Type II Aligned', 'HIPAA Security Ready', 'ISO/IEC 27001 Architecture', 'Strict TOFU Host Keys', 'AES-256-GCM'].map(tag => (
+                      <span key={tag} className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    {primarySpec.available ? (
+                      <a
+                        href={`/downloads/file/${encodeURIComponent(primarySpec.filename)}`}
+                        className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-brand-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/25 transition inline-flex items-center gap-2.5"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Download for {detectedOs === 'windows' ? 'Windows (.exe)' : detectedOs === 'macos' ? 'macOS' : 'Linux'}</span>
+                      </a>
+                    ) : (
+                      <span className="px-5 py-3 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold">
+                        Build pending — run build_windows.ps1 to publish artifacts
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => copyText(`${data.sftp_host}:${data.sftp_port}`, 'SFTP Endpoint copied!')}
+                      className="px-4 py-3.5 rounded-2xl card-glass text-xs font-mono font-bold theme-heading hover:border-indigo-500/50 transition inline-flex items-center gap-2"
+                    >
+                      <span>Endpoint: {data.sftp_host}:{data.sftp_port}</span>
+                      <svg className="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right: Live Security & Dual-Pane Preview Card */}
+                <div className="lg:col-span-5">
+                  <div className="rounded-2xl bg-slate-950 text-slate-100 p-5 border border-slate-800 shadow-2xl space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span className="text-[11px] font-mono text-slate-400 ml-2">OneSmarter-SFTP-Client</span>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">TOFU VERIFIED</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-[11px] font-mono">
+                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                        <div className="text-cyan-400 font-bold">LOCAL PC</div>
+                        <div className="text-slate-300 truncate">[DIR] backups</div>
+                        <div className="text-slate-400 truncate">payroll_q4.csv</div>
+                        <div className="text-slate-400 truncate">claims_834.txt</div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                        <div className="text-indigo-400 font-bold">REMOTE VAULT /</div>
+                        <div className="text-emerald-400 truncate">AES-256 Sealed</div>
+                        <div className="text-slate-300 truncate">claims_834.txt</div>
+                        <div className="text-slate-400 truncate">SHA-256 Verified</div>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono space-y-1">
+                      <div className="text-emerald-400">[OK] Auth=KEYBOARD_INTERACTIVE_MFA • Port {data.sftp_port}</div>
+                      <div className="text-cyan-400">[OK] Path Traversal Guard &amp; Hash-Chained Audit Active</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Platform Downloads Matrix */}
+            <section className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black theme-heading">Choose Your Operating System</h2>
+                  <p className="text-xs sm:text-sm theme-muted">Verify the SHA-256 checksum after downloading to ensure binary integrity.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {osCards.map(card => {
+                  const spec = platforms[card.id] || {};
+                  const isRec = detectedOs === card.id;
+                  const fn = spec.filename || '';
+                  return (
+                    <div
+                      key={card.id}
+                      onClick={() => setSelectedOs(card.id)}
+                      className={`card-glass rounded-3xl p-6 flex flex-col justify-between space-y-5 cursor-pointer transition hover:-translate-y-1 ${
+                        selectedOs === card.id ? 'ring-2 ring-indigo-500' : ''
+                      }`}
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-2xl bg-slate-500/10 flex items-center justify-center">
+                              {card.icon}
+                            </div>
+                            <div>
+                              <h3 className="text-lg font-black theme-heading">{card.name}</h3>
+                              <div className="text-xs theme-muted">{card.subtitle}</div>
+                            </div>
+                          </div>
+                          {isRec && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold uppercase whitespace-nowrap">
+                              Recommended
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="text-xs space-y-1.5">
+                          <div className="flex justify-between">
+                            <span className="theme-muted">Package</span>
+                            <span className="font-bold theme-heading">{card.badge}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="theme-muted">File Size</span>
+                            <span className="font-mono font-bold theme-heading">{formatBytes(spec.size_bytes)}</span>
+                          </div>
+                        </div>
+
+                        {spec.sha256 && (
+                          <div className="p-3 rounded-2xl bg-slate-900/5 dark:bg-slate-950/70 border border-[var(--border-subtle)] space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-bold uppercase theme-muted">
+                              <span>SHA-256 Checksum</span>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); copyText(spec.sha256, `${card.name} SHA-256 copied!`); }}
+                                className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                              >
+                                Copy Hash
+                              </button>
+                            </div>
+                            <div className="font-mono text-[10px] break-all theme-heading">{spec.sha256}</div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {spec.available ? (
+                          <a
+                            href={`/downloads/file/${encodeURIComponent(fn)}`}
+                            onClick={e => e.stopPropagation()}
+                            className={`w-full py-3 px-4 rounded-2xl bg-gradient-to-r ${card.accent} text-white font-extrabold text-xs text-center block shadow-lg hover:opacity-95 transition`}
+                          >
+                            Download {fn}
+                          </a>
+                        ) : (
+                          <div className="w-full py-3 px-4 rounded-2xl bg-slate-500/15 theme-muted font-bold text-xs text-center">
+                            Build Pending
+                          </div>
+                        )}
+                        <div className="text-[11px] theme-muted leading-snug">{spec.launch_hint || ''}</div>
+                        {fn && (
+                          <div className="p-2 rounded-xl bg-slate-950 text-cyan-300 font-mono text-[10px] break-all">
+                            {card.verifyCmd(fn)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Security & Enterprise Capabilities */}
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  title: 'Dual-Pane & Transfer Queue',
+                  desc: 'WinSCP-grade local/remote file browsers, multi-tab sessions, Pause/Resume/Retry queue, speed/ETA, and directory sync compare.',
+                },
+                {
+                  title: 'Strict TOFU & MITM Block',
+                  desc: 'Verifies SHA-256 SSH host-key fingerprints on first use and hard-blocks connections if a server key ever changes unexpectedly.',
+                },
+                {
+                  title: 'Path Traversal Quarantine',
+                  desc: 'Sanitizes remote paths before local write, blocks ../ escapes, drive prefixes, reserved OS filenames, and symlinks; commits atomically via .osipart.',
+                },
+                {
+                  title: 'Keyring & Signed Audit Trail',
+                  desc: 'Zero plaintext passwords on disk (OS Credential Manager) + tamper-evident SHA-256 hash-chained client audit logs with CSV export.',
+                },
+              ].map(item => (
+                <div key={item.title} className="card-glass rounded-2xl p-5 space-y-2">
+                  <div className="font-black text-sm theme-heading">{item.title}</div>
+                  <p className="text-xs theme-muted leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </section>
+          </main>
+
+          <footer className="header-glass py-5 mt-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs theme-muted">
+              <span>&copy; 2026 <a href="https://www.onesmarter.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">OneSmarter</a> &bull; Secure Platforms, Practical AI, Trusted Execution</span>
+              <span className="font-mono text-[11px]">OSI Secure SFTP Suite &bull; Port {data.sftp_port}</span>
+            </div>
+          </footer>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<DownloadsApp />);
+  </script>
+  {% endraw %}
+</body>
+</html>
