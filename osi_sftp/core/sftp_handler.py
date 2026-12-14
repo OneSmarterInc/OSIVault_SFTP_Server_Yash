@@ -48,6 +48,7 @@ from .identity import (
     to_org_vpath,
 )
 from .automations import AutomationEngine
+from ..storage.sync import resolve_vault_target, delete_vault_target
 
 
 class _VaultWriteHandle:
@@ -397,14 +398,12 @@ class VaultSFTPServer(asyncssh.SFTPServer):
         if not evaluate_folder_permission(self.db, self.tenant, vpath, "read"):
             raise SFTPPermissionDenied("Permission Denied: File downloads disabled for this folder/account.")
 
-        physical_enc = self.vfs.resolve_physical_path(vpath, is_encrypted_file=True)
         physical_raw = self.vfs.resolve_physical_path(vpath, is_encrypted_file=False)
 
         if os.path.exists(physical_raw) and os.path.isdir(physical_raw):
             raise SFTPFileIsADirectory(f"Cannot open directory as file: {vpath}")
 
-        target = physical_enc if (os.path.exists(physical_enc) and os.path.isfile(physical_enc)) else \
-                 (physical_raw if (os.path.exists(physical_raw) and os.path.isfile(physical_raw)) else None)
+        target = resolve_vault_target(self.vfs, getattr(self.crypto, "storage_sync", None), vpath)
 
         if not target:
             raise SFTPNoSuchFile(f"File not found: {vpath}")
@@ -604,13 +603,12 @@ class VaultSFTPServer(asyncssh.SFTPServer):
         if vpath in ("/", "."):
             return self._build_posix_attrs(os.stat(self.vfs.tenant_root), is_dir=True)
 
-        physical_enc = self.vfs.resolve_physical_path(vpath, is_encrypted_file=True)
         physical_raw = self.vfs.resolve_physical_path(vpath, is_encrypted_file=False)
 
         if os.path.exists(physical_raw) and os.path.isdir(physical_raw):
             return self._build_posix_attrs(os.stat(physical_raw), is_dir=True)
 
-        target = physical_enc if os.path.exists(physical_enc) else (physical_raw if os.path.exists(physical_raw) else None)
+        target = resolve_vault_target(self.vfs, getattr(self.crypto, "storage_sync", None), vpath)
         if not target:
             raise SFTPNoSuchFile(f"No such file or directory: {vpath}")
 
@@ -628,6 +626,10 @@ class VaultSFTPServer(asyncssh.SFTPServer):
         if not evaluate_folder_permission(self.db, self.tenant, vpath, "list"):
             raise SFTPPermissionDenied(f"Permission Denied: Directory listing disabled for '{vpath}'.")
         physical_dir = self.vfs.resolve_physical_path(vpath, is_encrypted_file=False)
+
+        sync = getattr(self.crypto, "storage_sync", None)
+        if sync and sync.enabled:
+            await asyncio.to_thread(sync.hydrate_directory, self.scope_id, to_org_vpath(self.tenant, vpath))
 
         if not os.path.exists(physical_dir):
             raise SFTPNoSuchFile(f"Directory not found: {vpath}")
@@ -668,17 +670,12 @@ class VaultSFTPServer(asyncssh.SFTPServer):
         if not evaluate_folder_permission(self.db, self.tenant, vpath, "delete"):
             raise SFTPPermissionDenied("Permission Denied: File deletion disabled for this folder/account.")
 
-        physical_enc = self.vfs.resolve_physical_path(vpath, is_encrypted_file=True)
         physical_raw = self.vfs.resolve_physical_path(vpath, is_encrypted_file=False)
 
         if os.path.exists(physical_raw) and os.path.isdir(physical_raw):
             raise SFTPFileIsADirectory(f"Cannot remove directory with remove(); use rmdir(): {vpath}")
 
-        removed = False
-        for p in (physical_enc, physical_raw):
-            if os.path.exists(p) and os.path.isfile(p):
-                os.remove(p)
-                removed = True
+        removed = await asyncio.to_thread(delete_vault_target, self.vfs, getattr(self.crypto, "storage_sync", None), vpath)
 
         if not removed:
             raise SFTPNoSuchFile(f"Cannot remove file: '{vpath}' does not exist.")
@@ -792,8 +789,8 @@ class VaultSFTPServer(asyncssh.SFTPServer):
             return
 
         # Case 2: Source is a file
-        src = p_enc_old if (os.path.exists(p_enc_old) and os.path.isfile(p_enc_old)) else \
-              (p_raw_old if (os.path.exists(p_raw_old) and os.path.isfile(p_raw_old)) else None)
+        sync = getattr(self.crypto, "storage_sync", None)
+        src = resolve_vault_target(self.vfs, sync, v_old)
 
         if not src:
             raise SFTPNoSuchFile(f"Source file not found: {v_old}")
@@ -814,6 +811,8 @@ class VaultSFTPServer(asyncssh.SFTPServer):
 
         # Atomic replace supports posix_rename overwriting existing destination on Windows & Linux
         os.replace(src, dst)
+        if sync and sync.enabled:
+            sync.rename_path(src, dst, self.scope_id)
         if os.path.exists(dst_alt) and dst_alt != dst and os.path.isfile(dst_alt):
             try:
                 os.remove(dst_alt)
