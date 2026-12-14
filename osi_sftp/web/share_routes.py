@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from ..security.auth import AuthManager
 from ..security.vfs import VFSJail
 from ..core.identity import evaluate_folder_permission, to_org_vpath
+from ..storage.sync import resolve_vault_target
 
 
 def create_share_router(
@@ -50,9 +51,7 @@ def create_share_router(
         if not evaluate_folder_permission(db, tenant, vpath, "read"):
             return JSONResponse({"success": False, "error": "Read permission disabled for this file."})
 
-        p_enc = vfs.resolve_physical_path(vpath, is_encrypted_file=True)
-        p_raw = vfs.resolve_physical_path(vpath, is_encrypted_file=False)
-        if not (os.path.isfile(p_enc) or os.path.isfile(p_raw)):
+        if not resolve_vault_target(vfs, getattr(crypto, "storage_sync", None), vpath):
             return JSONResponse({"success": False, "error": "File not found in vault."})
 
         org_vpath = to_org_vpath(tenant, vpath)
@@ -142,9 +141,9 @@ def create_share_router(
 
         scope_id = link["scope_id"]
         vfs = VFSJail(sftp_server_instance.vault_root, scope_id, 0)
-        p_enc = vfs.resolve_physical_path(link["virtual_path"], is_encrypted_file=True)
-        p_raw = vfs.resolve_physical_path(link["virtual_path"], is_encrypted_file=False)
-        target = p_enc if os.path.isfile(p_enc) else (p_raw if os.path.isfile(p_raw) else None)
+        target = await asyncio.to_thread(
+            resolve_vault_target, vfs, getattr(crypto, "storage_sync", None), link["virtual_path"]
+        )
         if not target:
             raise HTTPException(status_code=404, detail="Shared file no longer exists.")
 

@@ -26,7 +26,9 @@ from ..core.webhooks import WebhookDispatcher
 from ..core.plans import get_plan_spec, normalize_plan_tier, is_plan_expired
 from ..core.identity import resolve_org_slug_from_host
 from ..core.automations import AutomationEngine
+from ..core.mailer import InviteMailer
 from ..core.scheduler import CronSchedule, ScheduledTransferManager
+from ..storage.sync import resolve_vault_target, delete_vault_target
 
 
 def create_org_router(
@@ -615,8 +617,15 @@ def create_org_router(
         token = db.orgs.create_org_invitation(org["id"], str(req.email), role=req.role, home_dir=req.home_dir)
         base_url = str(request.base_url).rstrip("/")
         invite_url = f"{base_url}/org/{org['slug']}/onboard?token={token}"
-        db.log_event("ORG_INVITE_CREATED", org["id"], get_client_ip(request), f"Invited '{req.email}' to '{org['slug']}'", org_id=org["id"])
-        return JSONResponse({"success": True, "invite_url": invite_url, "token": token})
+        mail_status = await asyncio.to_thread(
+            InviteMailer.from_env().send_invitation_email,
+            str(req.email),
+            invite_url,
+            org.get("name") or org["slug"],
+            req.role,
+        )
+        db.log_event("ORG_INVITE_CREATED", org["id"], get_client_ip(request), f"Invited '{req.email}' to '{org['slug']}' (email_sent={mail_status['sent']})", org_id=org["id"])
+        return JSONResponse({"success": True, "invite_url": invite_url, "token": token, "email_sent": mail_status["sent"]})
 
     @router.post("/org/{org_slug}/api/users/toggle")
     async def org_toggle_user(req: ToggleOrgUserRequest, request: Request, org_slug: str):
@@ -1076,9 +1085,8 @@ def create_org_router(
         org_id = ctx["org"]["id"]
         vfs = VFSJail(sftp_server_instance.vault_root, org_id, 0)
         vpath = vfs.sanitize_virtual_path(path)
-        p_enc = vfs.resolve_physical_path(vpath, is_encrypted_file=True)
-        p_raw = vfs.resolve_physical_path(vpath, is_encrypted_file=False)
-        target = p_enc if os.path.isfile(p_enc) else (p_raw if os.path.isfile(p_raw) else None)
+        sync = getattr(sftp_server_instance.crypto, "storage_sync", None)
+        target = await asyncio.to_thread(resolve_vault_target, vfs, sync, vpath)
         if not target:
             raise HTTPException(status_code=404, detail="File not found in org vault.")
         reader = await asyncio.to_thread(sftp_server_instance.crypto.open_decrypted_reader, target, org_id)
@@ -1115,11 +1123,7 @@ def create_org_router(
         body = await request.json()
         vfs = VFSJail(sftp_server_instance.vault_root, org_id, 0)
         vpath = vfs.sanitize_virtual_path(body.get("virtual_path", ""))
-        deleted = False
-        for p in (vfs.resolve_physical_path(vpath, is_encrypted_file=True), vfs.resolve_physical_path(vpath, is_encrypted_file=False)):
-            if os.path.isfile(p):
-                os.remove(p)
-                deleted = True
+        deleted = delete_vault_target(vfs, getattr(sftp_server_instance.crypto, "storage_sync", None), vpath)
         if deleted:
             db.orgs.delete_org_file_metadata(org_id, vpath)
             db.log_event("ORG_FILE_DELETE", ctx["user"]["id"], get_client_ip(request), f"Org Admin deleted '{vpath}'", org_id=org_id)

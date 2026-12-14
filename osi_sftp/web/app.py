@@ -49,6 +49,8 @@ from ..core.identity import (
     to_org_vpath,
 )
 from ..core.automations import AutomationEngine
+from ..core.mailer import InviteMailer
+from ..storage.sync import resolve_vault_target, delete_vault_target
 from .org_routes import create_org_router
 from .share_routes import create_share_router
 
@@ -236,13 +238,7 @@ def create_web_app(sftp_server_instance) -> FastAPI:
 
     def _resolve_target_file(vfs: VFSJail, vpath: str) -> Optional[str]:
         """Resolves an existing encrypted (.osi) or legacy raw file cleanly inside tenant VFS."""
-        physical_enc = vfs.resolve_physical_path(vpath, is_encrypted_file=True)
-        if os.path.exists(physical_enc) and os.path.isfile(physical_enc):
-            return physical_enc
-        physical_raw = vfs.resolve_physical_path(vpath, is_encrypted_file=False)
-        if os.path.exists(physical_raw) and os.path.isfile(physical_raw):
-            return physical_raw
-        return None
+        return resolve_vault_target(vfs, getattr(crypto, "storage_sync", None), vpath)
 
     # --- Auth Session Helpers ---
     def get_authenticated_admin_username(request: Request) -> Optional[str]:
@@ -321,6 +317,34 @@ def create_web_app(sftp_server_instance) -> FastAPI:
             "active_sftp_connections": len(active_sessions),
             "total_tenants": len(tenants)
         })
+
+    @app.get("/readyz")
+    @app.get("/api/ready")
+    async def readiness_check():
+        db_ok = False
+        vault_ok = os.path.isdir(sftp_server_instance.vault_root) and os.access(sftp_server_instance.vault_root, os.W_OK)
+        err_msg = ""
+        try:
+            with db._get_connection() as conn:
+                cur = conn.cursor()
+                cur.execute("SELECT 1")
+                cur.fetchone()
+            db_ok = True
+        except Exception as exc:
+            err_msg = type(exc).__name__
+
+        status_code = 200 if (db_ok and vault_ok) else 503
+        return JSONResponse(
+            {
+                "status": "ready" if status_code == 200 else "degraded",
+                "db_ready": db_ok,
+                "db_backend": db.backend_name,
+                "vault_writable": vault_ok,
+                "storage_backend": getattr(getattr(sftp_server_instance, "storage", None), "backend_name", "local"),
+                "error": err_msg,
+            },
+            status_code=status_code,
+        )
 
     # --- Root Route ---
     @app.get("/", response_class=HTMLResponse)
@@ -644,8 +668,15 @@ def create_web_app(sftp_server_instance) -> FastAPI:
 
         base_url = str(request.base_url).rstrip("/")
         onboarding_url = f"{base_url}/onboard?token={token}"
+        mail_status = await asyncio.to_thread(
+            InviteMailer.from_env().send_invitation_email,
+            req.email,
+            onboarding_url,
+            req.organization_name or "OSI Secure SFTP Vault",
+            "client",
+        )
 
-        return JSONResponse({"success": True, "onboarding_url": onboarding_url, "token": token})
+        return JSONResponse({"success": True, "onboarding_url": onboarding_url, "token": token, "email_sent": mail_status["sent"]})
 
     @app.post("/admin/api/tenant/toggle")
     async def api_toggle_tenant(req: ToggleTenantRequest, request: Request):
@@ -1194,11 +1225,7 @@ def create_web_app(sftp_server_instance) -> FastAPI:
         vpath = vfs.sanitize_virtual_path(path)
         if not evaluate_folder_permission(db, tenant, vpath, "read"):
             raise HTTPException(status_code=403, detail="Download permission disabled for this folder/account.")
-        physical_enc = vfs.resolve_physical_path(vpath, is_encrypted_file=True)
-        physical_raw = vfs.resolve_physical_path(vpath, is_encrypted_file=False)
-
-        target = physical_enc if (os.path.exists(physical_enc) and os.path.isfile(physical_enc)) else \
-                 (physical_raw if (os.path.exists(physical_raw) and os.path.isfile(physical_raw)) else None)
+        target = await asyncio.to_thread(_resolve_target_file, vfs, vpath)
         if not target:
             raise HTTPException(status_code=404, detail="File not found in vault.")
 
@@ -1486,14 +1513,7 @@ def create_web_app(sftp_server_instance) -> FastAPI:
         vpath = vfs.sanitize_virtual_path(req.virtual_path)
         if not evaluate_folder_permission(db, tenant, vpath, "delete"):
             return JSONResponse({"success": False, "error": "Delete permission disabled for this folder/account."})
-        physical_enc = vfs.resolve_physical_path(vpath, is_encrypted_file=True)
-        physical_raw = vfs.resolve_physical_path(vpath, is_encrypted_file=False)
-
-        deleted = False
-        for p in (physical_enc, physical_raw):
-            if os.path.exists(p) and os.path.isfile(p):
-                os.remove(p)
-                deleted = True
+        deleted = await asyncio.to_thread(delete_vault_target, vfs, getattr(crypto, "storage_sync", None), vpath)
 
         if deleted:
             client_ip = get_client_ip(request)
@@ -1548,6 +1568,9 @@ def create_web_app(sftp_server_instance) -> FastAPI:
             os.makedirs(parent_dst, exist_ok=True)
 
         os.replace(src, dst)
+        sync = getattr(crypto, "storage_sync", None)
+        if sync and sync.enabled:
+            await asyncio.to_thread(sync.rename_path, src, dst, scope_id)
         meta = get_identity_file_metadata(db, tenant, v_old)
         if meta:
             delete_identity_file_metadata(db, tenant, v_old)
