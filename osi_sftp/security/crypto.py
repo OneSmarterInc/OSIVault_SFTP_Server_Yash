@@ -187,13 +187,14 @@ class _VaultV1BytesReader:
 
 
 class VaultCryptoEngine:
-    def __init__(self, master_key_path: str = None):
+    def __init__(self, master_key_path: str = None, storage_sync=None):
         if not master_key_path:
             base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             storage_dir = os.environ.get("OSI_STORAGE_DIR", os.path.join(base_dir, "storage"))
             master_key_path = os.path.join(storage_dir, "keys", "vault_master.key")
         self.master_key_path = os.path.abspath(master_key_path)
         self.master_key = self._load_or_generate_master_key()
+        self.storage_sync = storage_sync
 
     def _load_or_generate_master_key(self) -> bytes:
         os.makedirs(os.path.dirname(self.master_key_path), exist_ok=True)
@@ -333,6 +334,8 @@ class VaultCryptoEngine:
                 with open(tmp_path, "wb") as out_f:
                     out_f.write(ciphertext)
                 os.replace(tmp_path, dest_abs)
+                if self.storage_sync:
+                    self.storage_sync.push_file(dest_abs, tenant_id)
                 return len(plaintext), sha256_hex
 
             # Streaming OSIVAULT v2 chunked AES-256-GCM
@@ -368,6 +371,8 @@ class VaultCryptoEngine:
                     current = nxt
 
             os.replace(tmp_path, dest_abs)
+            if self.storage_sync:
+                self.storage_sync.push_file(dest_abs, tenant_id)
             return total_plain, hasher.hexdigest()
         except Exception:
             if os.path.exists(tmp_path):
@@ -382,6 +387,8 @@ class VaultCryptoEngine:
         Opens a seekable decrypting reader for v1, v2, or raw plaintext files.
         v2 files stream chunk-by-chunk with O(1) seek and ~1 MB RAM footprint.
         """
+        if self.storage_sync:
+            self.storage_sync.ensure_local_file(file_path, tenant_id)
         if not os.path.exists(file_path):
             raise FileNotFoundError(file_path)
 
